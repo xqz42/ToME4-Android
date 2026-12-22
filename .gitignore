@@ -1,0 +1,16 @@
+/Original/
+/Downloads/
+/Tools/
+/Reference/
+/Cache/
+/Build/
+/Logs/
+/Output/
+/Backups/
+*.jks
+local.properties
+/Dependencies/
+/addons.rar
+/dlcs.rar
+
+__pycache__/

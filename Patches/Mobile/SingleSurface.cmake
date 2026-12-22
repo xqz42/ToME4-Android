@@ -1,0 +1,17 @@
+# do_resize never creates a replacement Android window. The settings dialog
+# must use the same policy, or it will unnecessarily save and reboot the VM.
+option(TOME_SINGLE_SURFACE_QUERY "Use the Android window policy for settings queries" ON)
+if(TOME_SINGLE_SURFACE_QUERY)
+  file(SHA256 "${S}/main.c" window_digest)
+  if(NOT window_digest STREQUAL "8359b9c86572d3b5ad5c5e6db632f3225e3a1154b2d1e30d3aae0503b581e79b")
+    message(FATAL_ERROR "Review upstream main.c before Android window policy")
+  endif()
+  string(FIND "${engine}" "if (0 /* single Android surface */)" no_resize)
+  set(original_check "return (newWindowNeeded);")
+  string(FIND "${engine}" "${original_check}" a)
+  string(FIND "${engine}" "${original_check}" b REVERSE)
+  if(no_resize LESS 0 OR a LESS 0 OR NOT a EQUAL b)
+    message(FATAL_ERROR "Unexpected Android resize policy")
+  endif()
+  string(REPLACE "${original_check}" "(void)newWindowNeeded; return FALSE; /* Android owns the surface. */" engine "${engine}")
+endif()
