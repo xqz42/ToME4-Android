@@ -1,8 +1,23 @@
 # ToME4 Android · V0.06 纯净版
 
-在安卓上用触屏玩 Tales of Maj’Eyal。基于 T-Engine 1.7.6 的非官方 ARM64 原生移植。游戏逻辑在设备本地运行，默认离线。支持 Android 7.0 及以上的 ARM64 环境，实际兼容性取决于设备和驱动。
+在安卓上用触屏玩 Tales of Maj’Eyal。基于 T-Engine 1.7.6 的非官方 ARM64 原生移植。游戏逻辑在设备本地运行，默认离线。游戏内可选 5 种语言，安卓操作界面目前仅提供简体中文。
 
 **[① 下载安卓 APK](https://github.com/xqz42/ToME4-Android/releases/download/v0.06/ToME4-Android-V0.06-Clean-ARM64.apk)　·　[② 下载官方完整游戏源码包](https://te4.org/dl/t-engine/t-engine4-src-1.7.6.tar.bz2)　·　[操作手册](Docs/Controls.md)**
+
+## 兼容范围与语言
+
+| 项目 | V0.06 纯净版 |
+| --- | --- |
+| Android 系统 | 最低 Android 7.0（API 24），目标 Android 17（API 37）。未设置系统版本上限 |
+| 已验证环境 | Android 9 模拟器已完成官方源码包导入、启动和面板操作。尚未逐版实测 Android 7.0 至 17，也未完成各机型真机验证 |
+| 设备要求 | 支持 64 位 ARM 应用（arm64-v8a）和 OpenGL ES 2.0。仅支持 32 位应用的系统无法安装 |
+| 游戏版本 | 仅支持 ToME4 **1.7.6 完整版**。不接受其他版本或 no-music 包 |
+| 原版游戏界面 | 英语、简体中文、繁体中文、日语、韩语。语言选项来自玩家导入的官方游戏包 |
+| 安卓移植界面 | **目前仅提供简体中文**。首次导入、分辨率设置、触控菜单、面板编辑和用户手册不会随游戏语言切换 |
+
+游戏内可选择语言。安卓端的按钮文字可以自行修改，英文虚拟键盘用于输入。两者都不会翻译安卓菜单。第三方模组的语言取决于模组作者。
+
+**English** · Android 7.0+ (ARM64), targeting Android 17. Only the full ToME 1.7.6 archive is supported. The game offers English, Simplified Chinese, Traditional Chinese, Japanese and Korean. Android setup and touch controls are in Simplified Chinese only.
 
 ## 安装与首次启动
 
