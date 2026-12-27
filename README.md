@@ -13,13 +13,22 @@ An unofficial Android port for landscape play. The APK contains the runtime and 
 
 Back up saves and panels before changing installations. This release focuses on fresh installs. It does not guarantee migration from older versions.
 
-![Game file picker](Docs/images/import.png)
+## First launch · 初回起動
+
+| English | 日本語 |
+| --- | --- |
+| ![Import game files](Docs/images/import.png) | ![ゲームファイルのインポート](Docs/images/import-ja.png) |
+| Choose archive → select the official tar.bz2 | アーカイブを選択 → 公式の tar.bz2 を指定 |
+
+These are emulator screenshots of the import dialog. Localization is partial. Some mod filters, download dialogs and developer tools still use Chinese. The inventory screenshots below show the Chinese UI.
+
+初回起動の画面は英語と日本語で確認しました。MOD の絞り込み、ダウンロード、開発者ツールには中国語が残っています。下の所持品画面は中国語版の例です。
 
 ## Play
 
 Move with the stick or directional pad. In touch mode, tap the same tile twice to confirm movement. In mouse mode, slide to move the pointer and use two fingers to scroll. Drag controls in the panel editor and save. Double-tap the minimap to open the map.
 
-Open Inventory for scrolling item lists and equipment details. Use Talents to choose categories, preview allocations and apply or undo them. Adjust row heights, icons and colors from the header. The images below show the Chinese development UI. Items and game text depend on your installation.
+Open Inventory for scrolling item lists and equipment details. Use Talents to choose categories, preview allocations and apply or undo them. Adjust row heights, icons and colors from the header. Items and game text depend on your installation.
 
 ![Inventory details](Docs/images/inventory.png)
 ![Equipment and item list](Docs/images/equipment.png)
@@ -49,3 +58,4 @@ New-Item -ItemType Directory -Force Logs, Build, Downloads, Dependencies, Cache
 ```
 
 产物为 Output/ToME-ARM64.apk。引擎补丁只在构建副本内应用。开发时产生的配套资源 ZIP 只用于本地校验，请勿随 Release 上传。
+
