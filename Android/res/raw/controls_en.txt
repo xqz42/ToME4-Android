@@ -20,7 +20,7 @@ Check Play → Attack on bump if walking into an adjacent enemy does nothing. Ch
 ## Prevent accidental movement
 In Play → Tap to move, choose one tap, confirmation or disabled. With confirmation, tap the highlighted tile again within 1.8 seconds. Use Confirmation ring to change its appearance.
 ## Online mode and account
-Enable Play → Online mode for network features. Open Settings → Manage website account for the official website. Never share passwords in reports.
+Enable Settings → Online mode for network features. Open Settings → Manage website account for the official website. Never share passwords in reports.
 ## Game sign-in and chat
 Use Settings → Sign in, chat and character sheet. Signing in on the website alone does not confirm an in-game connection. Check connection status before sharing a character.
 ## Browse mods

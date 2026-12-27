@@ -100,14 +100,14 @@ final class PanelControls {
         if(!deck.editing)return;
         ArrayList<Runnable> actions=new ArrayList<>();
         ArrayList<String> labels=new ArrayList<>();
-        labels.add(tr("找回摇杆","Restore joystick","Restore joystick"));actions.add(()->ui.movement.recoverCenter(false));
-        labels.add(tr("找回方向键","Restore D-pad","Restore D-pad"));actions.add(()->ui.movement.recoverCenter(true));
+        labels.add(tr("找回摇杆","Restore joystick","スティックを復元"));actions.add(()->ui.movement.recoverCenter(false));
+        labels.add(tr("找回方向键","Restore D-pad","方向キーを復元"));actions.add(()->ui.movement.recoverCenter(true));
         for(String id:new String[]{"menu","eye","touchMode","keyboard","center"}){
-            String title=id.equals("center")?tr("视角居中","Center camera on player","Center camera on player"):
-                id.equals("eye")?tr("按键显隐","Toggle controls","Toggle controls"):
-                id.equals("menu")?tr("触控菜单","Controls menu","Controls menu"):
-                id.equals("keyboard")?tr("游戏键盘","Game keyboard","Game keyboard"):
-                tr("触屏与鼠标切换","Touch / mouse","Touch / mouse");
+            String title=id.equals("center")?tr("视角居中","Center camera on player","視点を戻す"):
+                id.equals("eye")?tr("按键显隐","Toggle controls","操作部の表示切替"):
+                id.equals("menu")?tr("触控菜单","Controls menu","操作メニュー"):
+                id.equals("keyboard")?tr("游戏键盘","Game keyboard","ゲームキーボード"):
+                tr("触屏与鼠标切换","Touch / mouse","タッチ／マウス");
             labels.add(title+" · "+ui.options.word(id.equals("eye")?"eyeHide":id.equals("touchMode")?"touchModeDirect":id));
             actions.add(()->{ui.prefs.edit().remove("hide-"+id).putFloat(id+"X",.5f).putFloat(id+"Y",.5f).apply();ui.render();});
         }
@@ -124,7 +124,7 @@ final class PanelControls {
         labels.add(Deep.t("恢复技能预设"));actions.add(ui.strips::recoverSkills);
         ArrayList<Deck.Item> available=new ArrayList<>(deck.items);
         for(Deck.Item b:available){
-            labels.add((b.hidden?tr("[已隐藏] ","[Hidden] ","[Hidden] "):"")+b.label+" · "+b.binding());
+            labels.add((b.hidden?tr("[已隐藏] ","[Hidden] ","[非表示] "):"")+b.label+" · "+b.binding());
             actions.add(()->{if(b.group==1)ui.movement.choose(true);b.hidden=false;b.x=b.y=.5f;ui.render();});
         }
         String[] rows=labels.toArray(new String[0]);

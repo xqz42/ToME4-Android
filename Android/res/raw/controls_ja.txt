@@ -30,7 +30,7 @@ In Play → Tap to move, choose one tap, confirmation or disabled. With confirma
 ## 通信とアカウント
 通信は設定から切り替えます。
 
-Enable Play → Online mode for network features. Open Settings → Manage website account for the official website. Never share passwords in reports.
+Enable Settings → Online mode for network features. Open Settings → Manage website account for the official website. Never share passwords in reports.
 ## ログインとチャット
 ゲーム内のアカウントでログインします。
 

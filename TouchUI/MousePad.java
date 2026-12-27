@@ -37,9 +37,9 @@ final class MousePad implements TrackpadGesture.Sink {
             alpha=a.getInt(2);width=a.getInt(3);visible=a.getBoolean(4);
             boolean old=a.length()==8;
             Vault.require((old||a.length()==9&&a.getInt(8)==2)&&label.length()<=32&&size>=55&&size<=200
-                    &&width>=(old?65:35)&&width<=(old?250:500)&&alpha>=10&&alpha<=100,"鼠标键参数错误");
+                    &&width>=(old?65:35)&&width<=(old?250:500)&&alpha>=10&&alpha<=100,Deep.t("鼠标键参数错误"));
             if(old)width=Math.round(width*size/100f);
-            for(int j=0;j<3;j++){rgb[j]=a.getInt(j+5);Vault.require(rgb[j]>=-1&&rgb[j]<=0xffffff,"颜色错误");}
+            for(int j=0;j<3;j++){rgb[j]=a.getInt(j+5);Vault.require(rgb[j]>=-1&&rgb[j]<=0xffffff,Deep.t("颜色错误"));}
         }
         String pack(){
             return new JSONArray().put(label).put(size).put(alpha).put(width).put(visible).put(rgb[0]).put(rgb[1]).put(rgb[2]).put(2).toString();

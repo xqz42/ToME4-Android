@@ -43,7 +43,7 @@ final class PlayerWindow {
         Pane(int index,String name){
             super(ui.game);
             id=index;key=name;
-            setContentDescription(key.isEmpty()?Deep.t("角色信息窗"):LABELS[id]);
+            setContentDescription(key.isEmpty()?Deep.t("角色信息窗"):Deep.t(LABELS[id]));
             setAlpha(get(key+"Alpha",100)/100f);
             filter=tint(get(key+"Tint",0xffffff));
             bars=key.isEmpty()?tint(get("Bars",0xffffff)):filter;
@@ -199,7 +199,7 @@ final class PlayerWindow {
             if(i<count)edit(i);
             else if(i==count)mode(true,!compact);
             else mode(false,compact);
-        }).setNegativeButton("关闭",null);
+        }).setNegativeButton(Deep.t("关闭"),null);
         if(enabled()&&image!=null&&!ui.deck.editing)
             dialog.setNeutralButton(Deep.t("拖动调整位置"),(d,i)->ui.deck.begin());
         dialog.show();
@@ -215,9 +215,9 @@ final class PlayerWindow {
         int bit=index==0?8:16;
         int mask=ui.prefs.getInt("gameHudHidden",1);
         if(enabled()&&split()&&(mask&bit)==0){edit(index);return;}
-        new AlertDialog.Builder(ui.game).setTitle(LABELS[index])
+        new AlertDialog.Builder(ui.game).setTitle(Deep.t(LABELS[index]))
             .setMessage(Deep.t("要单独调整这部分，请使用紧凑分窗并显示它。原布局会保留。退出面板时点「取消」可撤销这次修改。"))
-            .setNegativeButton("取消",null)
+            .setNegativeButton(Deep.t("取消"),null)
             .setPositiveButton(Deep.t("显示并调整"),(dialog,which)->{
                 ui.prefs.edit().putInt("gameHudHidden",mask&~bit).apply();
                 mode(true,true);
@@ -238,23 +238,23 @@ final class PlayerWindow {
             Deep.t("点「应用」回到面板，可直接拖动位置。最后点「保存」。白色保留原色。"):
             Deep.t("白色保留原色。进入「自定义面板」可以直接拖动位置。"));
         body.addView(help);
-        ui.deck.slider(body,"窗口大小",50,220,values[0],i->values[0]=i);
-        ui.deck.slider(body,"不透明度",10,100,values[1],i->values[1]=i);
+        ui.deck.slider(body,Deep.t("窗口大小"),50,220,values[0],i->values[0]=i);
+        ui.deck.slider(body,Deep.t("不透明度"),10,100,values[1],i->values[1]=i);
         ui.deck.position(body,values[2]/10000f,values[3]/10000f,(x,y)->{
             moved[0]=true;values[2]=Math.round(x*10000);values[3]=Math.round(y*10000);
         });
-        ui.style.colors(body,colors,key.isEmpty()?2:1,()->{},new String[]{key.isEmpty()?Deep.t("头像与等级色调"):"窗口色调",Deep.t("生命与资源色调")},WHITE);
+        ui.style.colors(body,colors,key.isEmpty()?2:1,()->{},new String[]{key.isEmpty()?Deep.t("头像与等级色调"):Deep.t("窗口色调"),Deep.t("生命与资源色调")},WHITE);
         ScrollView scroll=new ScrollView(ui.game);scroll.addView(body);
         String base=PREFIX+key;
-        new AlertDialog.Builder(ui.game).setTitle(key.isEmpty()?Deep.t("经典整窗"):LABELS[index]).setView(scroll)
-            .setNegativeButton("取消",null)
-            .setNeutralButton("恢复默认",(d,n)->{
+        new AlertDialog.Builder(ui.game).setTitle(key.isEmpty()?Deep.t("经典整窗"):Deep.t(LABELS[index])).setView(scroll)
+            .setNegativeButton(Deep.t("取消"),null)
+            .setNeutralButton(Deep.t("恢复默认"),(d,n)->{
                 SharedPreferences.Editor e=ui.prefs.edit().putInt(PREFIX+"Split",key.isEmpty()?0:1);
                 for(String field:new String[]{"Scale","Alpha","Tint","X","Y"})e.remove(base+field);
                 if(key.isEmpty())e.remove(base+"Bars");
                 e.apply();ui.render();
             })
-            .setPositiveButton("应用",(d,n)->{
+            .setPositiveButton(Deep.t("应用"),(d,n)->{
                 SharedPreferences.Editor e=ui.prefs.edit().putInt(base+"Scale",values[0]).putInt(base+"Alpha",values[1])
                     .putInt(base+"Tint",colors[0]);
                 if(moved[0])e.putInt(base+"X",values[2]).putInt(base+"Y",values[3]);

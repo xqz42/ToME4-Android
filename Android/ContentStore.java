@@ -35,7 +35,7 @@ final class ContentStore {
         SharedPreferences p=prefs(context);
         SharedPreferences.Editor e=p.edit().remove(RUNNING);
         for(String k:p.getAll().keySet())if(k.startsWith("mod."))e.putBoolean("off."+k.substring(4),true);
-        if(!e.commit())throw new IllegalStateException("无法保存停用设置");
+        if(!e.commit())throw new IllegalStateException(Deep.t("无法保存停用设置"));
     }
     ContentStore(Context context,File root,byte[] index,byte[] catalog)throws IOException {
         prefs=prefs(context);
@@ -49,14 +49,14 @@ final class ContentStore {
         DlcPack.clear(dlc.stage);
         DlcPack.clear(new File(dlc.stage.getParentFile(),".dlc-parts"));
         if(dlcRemovalPending()){
-            if(!prefs.edit().putBoolean(DLC_DISABLED,true).commit())throw new IOException("无法保存资料片停用设置");
+            if(!prefs.edit().putBoolean(DLC_DISABLED,true).commit())throw new IOException(Deep.t("无法保存资料片停用设置"));
             try{
                 for(String row:dlc.rows.split("\n")){
                     String[] fields=row.split("\t");
                     ContentDeletion.cached(original,dlc.folder,fields[2],fields[0]);
                 }
-                if(!prefs.edit().remove(REMOVE_DLC).commit())warnings.add("资料片已停用，下次启动将再次检查。");
-            }catch(IOException failure){warnings.add("资料片已停用，下次启动重试移除："+failure.getMessage());}
+                if(!prefs.edit().remove(REMOVE_DLC).commit())warnings.add(Deep.t("资料片已停用，下次启动将再次检查。"));
+            }catch(IOException failure){warnings.add(Deep.t("资料片已停用，下次启动重试移除：")+failure.getMessage());}
         }
         StringBuilder rows=new StringBuilder(base);
         boolean disabled=prefs.getBoolean(DLC_DISABLED,false);
@@ -69,17 +69,17 @@ final class ContentStore {
                 sources.put(key,new File(from,key));
             }
         }else if(!disabled&&(dlc.folder.exists()||dlc.legacy.exists())){
-            warnings.add("DLC 文件不完整，已保留原文件。请重新导入配套 ZIP，再打开依赖它的存档。");
+            warnings.add(Deep.t("DLC 文件不完整，已保留原文件。请重新导入配套 ZIP，再打开依赖它的存档。"));
         }
         boolean running=false;
         for(String id:ids()){
             if(!enabled(id))continue;
             String hash=value("mod.",id);
-            if(!id.matches("[a-z0-9_-]{1,96}")||!hash.matches("[a-f0-9]{64}"))throw new IOException("模组索引异常");
+            if(!id.matches("[a-z0-9_-]{1,96}")||!hash.matches("[a-f0-9]{64}"))throw new IOException(Deep.t("模组索引异常"));
             String name="game/addons/tome-"+id+".teaa";
             File f=blob(hash);
             if(!f.isFile()||!DlcPack.hash(f).equals(hash)||base.contains("\t"+name+"\n")){
-                warnings.add("外部模组 "+id+" 无法校验或与内置文件冲突，已停止加载。");
+                warnings.add(Deep.t("外部模组 ")+id+Deep.t(" 无法校验或与内置文件冲突，已停止加载。"));
                 continue;
             }
             sources.put(name,f);
@@ -87,7 +87,7 @@ final class ContentStore {
             running=true;
         }
         inventory=rows.toString();
-        if(!prefs.edit().putBoolean(RUNNING,running).commit())throw new IOException("无法记录模组启动状态");
+        if(!prefs.edit().putBoolean(RUNNING,running).commit())throw new IOException(Deep.t("无法记录模组启动状态"));
     }
     byte[] index(){return inventory.getBytes(StandardCharsets.UTF_8);}
     String value(String field,String id){return prefs.getString(field+id,"");}
@@ -125,7 +125,7 @@ final class ContentStore {
             AddonArchive.Mod m=batch.mods.get(id);
             File dest=blob(m.hash);
             if(!dest.isFile()||!DlcPack.hash(dest).equals(m.hash)){
-                if(!m.file.renameTo(dest))throw new IOException("无法保存 "+id);
+                if(!m.file.renameTo(dest))throw new IOException(Deep.t("无法保存 ")+id);
             }
             String previous=value("mod.",id);
             if(!previous.isEmpty()&&!previous.equals(m.hash)){
@@ -134,7 +134,7 @@ final class ContentStore {
             edit.putString("mod."+id,m.hash).putString("name."+id,m.label).remove("off."+id)
                 .remove(REMOVE_MOD+id);
         }
-        if(!edit.commit())throw new IOException("无法保存模组清单");
+        if(!edit.commit())throw new IOException(Deep.t("无法保存模组清单"));
     }
     boolean change(String id,boolean revert){
         if(!revert&&ModConflicts.dependency(id,!enabled(id),activeMods())!=null)return false;
@@ -152,41 +152,41 @@ final class ContentStore {
     synchronized void scheduleModRemoval(String id)throws IOException {
         String dependency=ModConflicts.dependency(id,false,activeMods());
         if(dependency!=null)throw new IOException(dependency);
-        if(!id.matches("[a-z0-9_-]{1,96}"))throw new IOException("模组标识异常");
-        if(!prefs.edit().putBoolean(REMOVE_MOD+id,true).commit())throw new IOException("无法安排模组移除");
+        if(!id.matches("[a-z0-9_-]{1,96}"))throw new IOException(Deep.t("模组标识异常"));
+        if(!prefs.edit().putBoolean(REMOVE_MOD+id,true).commit())throw new IOException(Deep.t("无法安排模组移除"));
     }
     synchronized void cancelModRemoval(String id)throws IOException {
         String dependency=ModConflicts.dependency(id,enabled(id),activeMods());
         if(dependency!=null)throw new IOException(dependency);
         String reason=conflict(id);
         if(enabled(id)&&reason!=null)throw new IOException(reason);
-        if(!prefs.edit().remove(REMOVE_MOD+id).commit())throw new IOException("无法撤销模组移除");
+        if(!prefs.edit().remove(REMOVE_MOD+id).commit())throw new IOException(Deep.t("无法撤销模组移除"));
     }
     boolean modRemovalPending(String id){return prefs.getBoolean(REMOVE_MOD+id,false);}
     synchronized void cancelDlcRemoval()throws IOException {
-        if(!prefs.edit().remove(REMOVE_DLC).commit())throw new IOException("无法撤销资料片移除");
+        if(!prefs.edit().remove(REMOVE_DLC).commit())throw new IOException(Deep.t("无法撤销资料片移除"));
         pending=false;
     }
     boolean dlcRemovalPending(){return prefs.getBoolean(REMOVE_DLC,false);}
     private void applyModRemovals()throws IOException {
         for(String key:prefs.getAll().keySet())if(key.startsWith(REMOVE_MOD)){
             String id=key.substring(REMOVE_MOD.length());
-            if(!id.matches("[a-z0-9_-]{1,96}"))throw new IOException("模组标识异常");
-            if(!prefs.edit().putBoolean("off."+id,true).commit())throw new IOException("无法停用待移除模组");
+            if(!id.matches("[a-z0-9_-]{1,96}"))throw new IOException(Deep.t("模组标识异常"));
+            if(!prefs.edit().putBoolean("off."+id,true).commit())throw new IOException(Deep.t("无法停用待移除模组"));
             // Keep the manifest until both cached links and unreferenced blobs are gone.
             try{
                 String name="game/addons/tome-"+id+".teaa";
                 for(String hash:new String[]{value("mod.",id),value("old.",id)}){
                     if(hash.isEmpty())continue;
-                    if(!hash.matches("[a-f0-9]{64}"))throw new IOException("模组索引异常");
+                    if(!hash.matches("[a-f0-9]{64}"))throw new IOException(Deep.t("模组索引异常"));
                     if(!base.contains("\t"+name+"\n"))ContentDeletion.cached(original,null,name,hash);
                     if(!referencedExcept(hash,id))
                         ContentDeletion.deleteChild(mods,blob(hash),"[a-f0-9]{64}\\.teaa");
                 }
                 if(!prefs.edit().remove("mod."+id).remove("name."+id).remove("off."+id)
                         .remove("old."+id).remove("oldname."+id).remove(key).commit())
-                    throw new IOException("无法清除模组移除记录");
-            }catch(IOException failure){warnings.add("模组 "+id+" 已停用，下次启动重试移除："+failure.getMessage());}
+                    throw new IOException(Deep.t("无法清除模组移除记录"));
+            }catch(IOException failure){warnings.add(Deep.t("模组 ")+id+Deep.t(" 已停用，下次启动重试移除：")+failure.getMessage());}
         }
     }
     private boolean referencedExcept(String hash,String id){
@@ -197,11 +197,11 @@ final class ContentStore {
         return false;
     }
     synchronized void dlcImported()throws IOException{
-        if(!prefs.edit().remove(DLC_DISABLED).remove(REMOVE_DLC).commit())throw new IOException("无法记录资料片安装状态");
+        if(!prefs.edit().remove(DLC_DISABLED).remove(REMOVE_DLC).commit())throw new IOException(Deep.t("无法记录资料片安装状态"));
         pending=true;
     }
     synchronized void scheduleDlcRemoval()throws IOException {
-        if(!prefs.edit().putBoolean(REMOVE_DLC,true).commit())throw new IOException("无法安排资料片移除");
+        if(!prefs.edit().putBoolean(REMOVE_DLC,true).commit())throw new IOException(Deep.t("无法安排资料片移除"));
         pending=true;
     }
     // Hard-link immutable, already verified inputs when supported. Start falls back to a verified copy.

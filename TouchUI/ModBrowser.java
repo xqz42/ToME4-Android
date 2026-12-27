@@ -39,17 +39,17 @@ final class ModBrowser {
         compact=width<dp(685);
         content.setPadding(dp(7),dp(4),dp(7),dp(3));
         LinearLayout inputs=row(content);
-        term=field(inputs,compact?"名称":"模组名称",1.85f);
+        term=field(inputs,compact?Deep.t("名称"):Deep.t("模组名称"),1.85f);
         term.setText(query);
-        tag=field(inputs,"标签",1.18f);
-        search=button(inputs,"搜索",()->refresh());
-        sort=button(inputs,"排序",()->filters.sortDialog(game,()->render(false)));
-        filter=button(inputs,"筛选",()->filters.show(game,()->render(false)));
-        next=button(inputs,compact?"更多":"加载更多",this::load);
-        next.setContentDescription("加载更多");
-        all=button(inputs,compact?"全部":"加载全部",this::toggleAll);
-        button(inputs,"官网",()->OfficialSite.open(game,"/addons/tome"));
-        button(inputs,"关闭",this::dismiss);
+        tag=field(inputs,Deep.t("标签"),1.18f);
+        search=button(inputs,Deep.t("搜索"),()->refresh());
+        sort=button(inputs,Deep.t("排序"),()->filters.sortDialog(game,()->render(false)));
+        filter=button(inputs,Deep.t("筛选"),()->filters.show(game,()->render(false)));
+        next=button(inputs,compact?Deep.t("更多"):Deep.t("加载更多"),this::load);
+        next.setContentDescription(Deep.t("加载更多"));
+        all=button(inputs,compact?Deep.t("全部"):Deep.t("加载全部"),this::toggleAll);
+        button(inputs,Deep.t("官网"),()->OfficialSite.open(game,"/addons/tome"));
+        button(inputs,Deep.t("关闭"),this::dismiss);
         highlight();
         list=new ListView(game);
         content.addView(list,new LinearLayout.LayoutParams(-1,0,1));
@@ -71,8 +71,8 @@ final class ModBrowser {
     private void dismiss(){dialog.dismiss();}
     private void highlight(){
         filter.setTextColor(filters.applied()?0xffffd98a:Color.WHITE);
-        filter.setContentDescription(filters.applied()?"筛选 · 已应用":"筛选");
-        sort.setContentDescription("排序 · "+ModInfo.ORDER[filters.order()]);
+        filter.setContentDescription(filters.applied()?Deep.t("筛选 · 已应用"):Deep.t("筛选"));
+        sort.setContentDescription(Deep.t("排序 · ")+Deep.t(ModInfo.ORDER[filters.order()]));
         sort.setTextColor(filters.order()==0?Color.WHITE:0xffffd98a);
     }
     private int dp(int n){return Math.round(n*game.getResources().getDisplayMetrics().density);}
@@ -111,17 +111,17 @@ final class ModBrowser {
             if(loading!=null)loading.cancel();
             loading=null;render(true);
         }else if(more&&loading==null){
-            new AlertDialog.Builder(game).setTitle("继续加载后面的所有结果？")
-                .setMessage("按官网顺序逐页读取，只获取目录。排序和日期筛选将应用到合并后的结果。可以随时停止，已载入的内容会保留。")
-                .setNegativeButton("取消",null)
-                .setPositiveButton("继续加载",(d,n)->{draining=true;load();}).show();
+            new AlertDialog.Builder(game).setTitle(Deep.t("继续加载后面的所有结果？"))
+                .setMessage(Deep.t("按官网顺序逐页读取，只获取目录。排序和日期筛选将应用到合并后的结果。可以随时停止，已载入的内容会保留。"))
+                .setNegativeButton(Deep.t("取消"),null)
+                .setPositiveButton(Deep.t("继续加载"),(d,n)->{draining=true;load();}).show();
         }
     }
     private void controls(){
         next.setEnabled(loading==null&&more&&!draining);
         all.setEnabled(draining||loading==null&&more);
-        all.setText(compact?(draining?"停止":"全部"):(draining?"停止加载":"加载全部"));
-        all.setContentDescription(draining?"停止加载":"加载全部");
+        all.setText(compact?(draining?Deep.t("停止"):Deep.t("全部")):(draining?Deep.t("停止加载"):Deep.t("加载全部")));
+        all.setContentDescription(draining?Deep.t("停止加载"):Deep.t("加载全部"));
     }
     private void load(){
         if(!dialog.isShowing()||!more)return;
@@ -129,7 +129,7 @@ final class ModBrowser {
         final String q=title,t=category;
         OfficialMods.Request task=new OfficialMods.Request();loading=task;
         controls();
-        status.setText("正在读取 te4.org 第 "+(page+1)+" 页    ·    已载入 "+entries.size()+" 项");
+        status.setText(Deep.t("正在读取 te4.org 第 ")+(page+1)+Deep.t(" 页    ·    已载入 ")+entries.size()+Deep.t(" 项"));
         new Thread(()->{
             try{
                 OfficialMods.Page result=task.search(q,t,number);
@@ -143,9 +143,9 @@ final class ModBrowser {
                     page++;more=result.more&&!repeated;
                     if(!more)draining=false;
                     if(!draining||page%5==0)render(number>0);
-                    if(repeated)status.setText("官网重复返回同一页，已停止。本次载入 "+entries.size()+" 项。");
+                    if(repeated)status.setText(Deep.t("官网重复返回同一页，已停止。本次载入 ")+entries.size()+Deep.t(" 项。"));
                     if(draining){
-                        status.setText("已载入 "+entries.size()+" 项    ·    正在逐页读取剩余目录…");
+                        status.setText(Deep.t("已载入 ")+entries.size()+Deep.t(" 项    ·    正在逐页读取剩余目录…"));
                         list.postDelayed(()->{if(draining&&page==number+1&&loading==null)load();},550);
                     }
                 });
@@ -153,7 +153,7 @@ final class ModBrowser {
                 game.runOnUiThread(()->{
                     if(!active(task))return;
                     loading=null;draining=false;render(true);
-                    status.setText(ContentMenu.problem(failure)+(page==0?"。点搜索重试。":"。结果已保留，点加载更多重试。"));
+                    status.setText(ContentMenu.problem(failure)+(page==0?Deep.t("。点搜索重试。"):Deep.t("。结果已保留，点加载更多重试。")));
                 });
             }
         },"Te4Catalog").start();
@@ -165,10 +165,10 @@ final class ModBrowser {
         highlight();
         controls();
         List<OfficialMods.Entry> visible=filters.select(entries.values(),store);
-        String state=visible.isEmpty()?"无符合项":visible.size()+" 项";
-        status.setText(filters.label()+"   ·   "+state+" / "+(more?"已载入 ":"全部 ")+entries.size()+
-                (skipped==0?"":"   ·   另有 "+skipped+" 项格式不支持")+
-                (visible.isEmpty()&&more?"，请加载更多或重设日期":""));
+        String state=visible.isEmpty()?Deep.t("无符合项"):visible.size()+Deep.t(" 项");
+        status.setText(filters.label()+"   ·   "+state+" / "+(more?Deep.t("已载入 "):Deep.t("全部 "))+entries.size()+
+                (skipped==0?"":Deep.t("   ·   另有 ")+skipped+Deep.t(" 项格式不支持"))+
+                (visible.isEmpty()&&more?Deep.t("，请加载更多或重设日期"):""));
         int first=list.getFirstVisiblePosition();
         int top=list.getChildCount()==0?0:list.getChildAt(0).getTop();
         list.setAdapter(new ArrayAdapter<OfficialMods.Entry>(game,android.R.layout.simple_list_item_1,visible){
@@ -176,10 +176,10 @@ final class ModBrowser {
                 TextView v=recycled instanceof TextView?(TextView)recycled:new TextView(game);
                 OfficialMods.Entry mod=getItem(i);
                 boolean exists=!store.value("mod.",mod.key()).isEmpty();
-                String title=mod.title+(exists?(store.enabled(mod.key())?"  ·  已导入":"  ·  已停用"):"");
+                String title=mod.title+(exists?(store.enabled(mod.key())?Deep.t("  ·  已导入"):Deep.t("  ·  已停用")):"");
                 int count=store.downloads(mod.key());
                 String info="ToME "+mod.version+"   ·   "+filters.stamp(mod)+"   ·   "+ModFilters.score(mod)+
-                    (count>0?"   ·   本机下载 "+count+" 次":"")+"   ·   "+mod.author;
+                    (count>0?Deep.t("   ·   本机下载 ")+count+Deep.t(" 次"):"")+"   ·   "+mod.author;
                 android.text.SpannableString label=new android.text.SpannableString(title+"\n"+info);
                 int from=title.length()+1;
                 label.setSpan(new android.text.style.ForegroundColorSpan(0xffaccbd4),from,label.length(),0);

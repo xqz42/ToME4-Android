@@ -65,7 +65,7 @@ final class Appearance {
                 Runnable refresh=()->{swatch(btn,idx,data[idx]);update.run();};
                 AlertDialog dlg=new AlertDialog.Builder(ui.game).setTitle(labels==null?Deep.t(title[idx]):labels[idx]).setView(box)
                     .setNeutralButton(defaults==null?Deep.t("跟随面板"):Deep.t("默认"),(d,n)->{data[idx]=defaults==null?-1:defaults[idx];refresh.run();})
-                    .setNegativeButton("取消",null).setPositiveButton("确定",null).show();
+                    .setNegativeButton(Deep.t("取消"),null).setPositiveButton(Deep.t("确定"),null).show();
                 dlg.getButton(-1).setOnClickListener(z->{
                     String s=value.getText().toString().trim();
                     if(!s.matches("#?[a-fA-F0-9]{6}")){value.setError(Deep.t("请输入六位十六进制颜色"));return;}
@@ -96,11 +96,11 @@ final class Appearance {
         }
         ui.deck.slider(b,Deep.t("键盘不透明度"),25,100,ui.prefs.getInt("boardAlpha",95),n->b.setTag(n));
         AlertDialog dlg=new AlertDialog.Builder(ui.game).setTitle(Deep.t("外观 · ")+ui.deck.name(ui.deck.slot)).setView(all)
-            .setNegativeButton("取消",null).setPositiveButton("应用",(d,n)->{
+            .setNegativeButton(Deep.t("取消"),null).setPositiveButton(Deep.t("应用"),(d,n)->{
                 android.content.SharedPreferences.Editor ed=ui.prefs.edit();
                 for(int i=0;i<key.length;i++)ed.putInt(prefix()+key[i],vals[i]);
                 if(b.getTag()!=null)ed.putInt("boardAlpha",(Integer)b.getTag());ed.apply();
-            }).setNeutralButton("恢复默认",(d,n)->{
+            }).setNeutralButton(Deep.t("恢复默认"),(d,n)->{
                 android.content.SharedPreferences.Editor ed=ui.prefs.edit();
                 for(String k:key)ed.remove(prefix()+k);ed.remove("boardAlpha").apply();
             }).create();

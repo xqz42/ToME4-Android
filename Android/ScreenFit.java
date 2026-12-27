@@ -106,7 +106,7 @@ final class ScreenFit {
             try{out.write(line.getBytes(StandardCharsets.UTF_8));atomic.finishWrite(out);}
             catch(IOException e){atomic.failWrite(out);throw e;}
         }
-        if(c!=null&&!edit(c).commit())throw new IOException("无法保存显示设置");
+        if(c!=null&&!edit(c).commit())throw new IOException(Deep.t("无法保存显示设置"));
     }
 
     static void open(Controls ui){
@@ -114,7 +114,7 @@ final class ScreenFit {
         new DisplayPicker(ui.game,f,false,(choice,safe)->{
             if(safe!=ui.prefs.getBoolean("safe",false))ui.prefs.edit().putBoolean("safe",safe).apply();
             f.edit(choice).apply();
-            ui.note("显示设置已保存，完全退出后重开游戏生效");
+            ui.note(Deep.t("显示设置已保存，完全退出后重开游戏生效"));
         }).show();
     }
 }

@@ -30,7 +30,7 @@ final class HudSettings {
     private static int[] defaults(int id){return new int[][]{{1200,2200},{180,180},{6700,1400}}[id];}
     String name(int id){
         return word(NAMES[id],new String[]{"Combat log","Buffs and debuffs","Creature and map tooltip"}[id],
-            new String[]{"Registro de combate","Beneficios y perjuicios","Criaturas y mapa"}[id]);
+            new String[]{"戦闘ログ","バフ・デバフ","生物とマップ情報"}[id]);
     }
     void attach(){
         for(int i=0;i<3;i++){
@@ -92,8 +92,8 @@ final class HudSettings {
         body.addView(preview,new LinearLayout.LayoutParams(-1,ui.unit*4));
         seek(body,word("宽度","Width","幅"),10,100,v,4,preview);
         seek(body,word("高度","Height","高さ"),10,100,v,5,preview);
-        if(id==1)seek(body,word("图标大小","Icon size","Icon size"),50,200,v,0,preview);
-        seek(body,id==2?word("背景透明度","Background opacity","Background opacity"):word("透明度","Opacity","不透明度"),10,100,v,3,preview);
+        if(id==1)seek(body,word("图标大小","Icon size","アイコンサイズ"),50,200,v,0,preview);
+        seek(body,id==2?word("背景透明度","Background opacity","背景の不透明度"):word("透明度","Opacity","不透明度"),10,100,v,3,preview);
         android.widget.ScrollView scroll=new android.widget.ScrollView(ui.game);scroll.addView(body);
         new AlertDialog.Builder(ui.game).setTitle(name(id)).setView(scroll)
             .setNegativeButton(word("取消","Cancel","キャンセル"),null)

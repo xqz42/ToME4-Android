@@ -1,6 +1,6 @@
-# ToME4 Android · V0.08 Clean
+# ToME4 Android · V0.08 Clean · Build 49
 
-[Download the ARM64 APK](https://github.com/xqz42/ToME4-Android/releases/download/v0.08/ToME4-Android-V0.08-Clean-ARM64.apk) · [Official ToME 1.7.6 archive](https://te4.org/dl/t-engine/t-engine4-src-1.7.6.tar.bz2) · [English guide](Android/res/raw/controls_en.txt) · [日本語](Android/res/raw/controls_ja.txt) · [中文](Docs/Controls.md)
+[Download the ARM64 APK](https://github.com/xqz42/ToME4-Android/releases/download/v0.08-build49/ToME4-Android-V0.08-Build49-Clean-ARM64.apk) · [Official ToME 1.7.6 archive](https://te4.org/dl/t-engine/t-engine4-src-1.7.6.tar.bz2) · [English guide](Android/res/raw/controls_en.txt) · [日本語](Android/res/raw/controls_ja.txt) · [中文](Docs/Controls.md)
 
 An unofficial Android port for landscape play. The APK contains the runtime and touch interface. **Game sources, game assets, DLC and third-party add-ons are not distributed here.**
 
@@ -9,7 +9,7 @@ An unofficial Android port for landscape play. The APK contains the runtime and 
 1. Install the APK on an ARM64 Android device with OpenGL ES 2.0. Minimum Android 7.0 (API 24), target Android 17 (API 37). These are build settings. Device support varies.
 2. Download the official **t-engine4-src-1.7.6.tar.bz2** above. Leave it compressed. The GitHub “Source code” downloads contain the port and cannot be imported as the game.
 3. Leave at least 1 GB free. On first launch choose the archive and wait for verification. Access to the shared tome4 folder is optional for local play.
-4. Set display size. Open ☰ → Settings → Menu language to override the system language. Chinese, English and Japanese are supported for the Android menu. Other locales use English. Some Japanese descriptions use English. Some deeper tools and diagnostics still contain Chinese. The game has its own language setting.
+4. Set display size. Open ☰ → Settings → Menu language to override the system language. Chinese, English and Japanese are supported for the Android menu. Other locales use English. Some Japanese descriptions use English. The game has its own language setting.
 
 Back up saves and panels before changing installations. This release focuses on fresh installs. It does not guarantee migration from older versions.
 
@@ -20,9 +20,9 @@ Back up saves and panels before changing installations. This release focuses on 
 | ![Import game files](Docs/images/import.png) | ![ゲームファイルのインポート](Docs/images/import-ja.png) |
 | Choose archive → select the official tar.bz2 | アーカイブを選択 → 公式の tar.bz2 を指定 |
 
-These are emulator screenshots of the import dialog. Localization is partial. Some mod filters, download dialogs and developer tools still use Chinese. The inventory screenshots below show the Chinese UI.
+Build 49 expands English and Japanese coverage in mod management, filters, backups, developer tools and panel editing. Android menu language and game language are separate. For matching screenshots, select the same language in both.
 
-初回起動の画面は英語と日本語で確認しました。MOD の絞り込み、ダウンロード、開発者ツールには中国語が残っています。下の所持品画面は中国語版の例です。
+Android メニューとゲーム本体の言語は別々に設定します。両方を日本語にすると下の画面のように表示されます。一部の技術説明は英語です。
 
 ## Play
 
@@ -30,9 +30,13 @@ Move with the stick or directional pad. In touch mode, tap the same tile twice t
 
 Open Inventory for scrolling item lists and equipment details. Use Talents to choose categories, preview allocations and apply or undo them. Adjust row heights, icons and colors from the header. Items and game text depend on your installation.
 
-![Inventory details](Docs/images/inventory.png)
-![Equipment and item list](Docs/images/equipment.png)
-![Interface sizing](Docs/images/adjust.png)
+| English | 日本語 |
+| --- | --- |
+| ![Inventory](Docs/images/en-bag.png) | ![所持品](Docs/images/ja-bag.png) |
+| ![Talent tree](Docs/images/en-skill.png) | ![スキル](Docs/images/ja-skill.png) |
+| ![Backup](Docs/images/en-backup.png) | ![バックアップ](Docs/images/ja-backup.png) |
+
+Screenshots from the isolated emulator build. Back up your saves before upgrading. Build 49 uses the same signing certificate as build 48.
 
 ## 日本語
 

@@ -431,7 +431,7 @@ final class Controls {
         player.attach();corners.attach();
         boolean hidden=prefs.getBoolean("hidden",false);
         TextView eye=button(options.word(hidden?"eyeShow":"eyeHide"),unit,()->toggle("hidden"));
-        eye.setContentDescription("显示/隐藏快捷按键");
+        eye.setContentDescription(Deep.t("显示/隐藏快捷按键"));
         eye.setOnLongClickListener(v->{pointer.toggleMode();return true;});
         options.attach(eye,"eye",unit*style.vals[10]/40);
         if(hidden){
@@ -451,7 +451,7 @@ final class Controls {
         toggle.setContentDescription(Deep.t("触控菜单"));
         options.attach(toggle,"menu",0);
         TextView kb=button(options.word("keyboard"),unit,()->{if(board==null)board=new Board(this,null);else board.close();});
-        kb.setContentDescription("英文键盘");
+        kb.setContentDescription(Deep.t("英文键盘"));
         options.attach(kb,"keyboard",unit*style.vals[10]/80);
         boolean pad=pointer.relative();
         TextView mode=button(options.word(pad?"touchModePad":"touchModeDirect"),unit,pointer::toggleMode);
@@ -561,7 +561,7 @@ final class Controls {
                 edit.getText().toString().codePoints().limit(field!=0?200:80).forEach(cp->
                     Game.typeText(new String(Character.toChars(cp)).getBytes(StandardCharsets.UTF_8)));
             })
-            .setNeutralButton(Deep.t("退格"),null).setNegativeButton("取消",null).create();
+            .setNeutralButton(Deep.t("退格"),null).setNegativeButton(Deep.t("取消"),null).create();
         if(field==2){
             dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             dialog.setOnDismissListener(d->edit.getText().clear());

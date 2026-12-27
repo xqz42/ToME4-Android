@@ -24,7 +24,7 @@ final class PanelPrefs {
     private static String prefix(int slot){return "panel-"+slot+"-";}
     private String key(String k){return scoped(k)?prefix+k:k;}
     void select(int slot){
-        if(draft!=null)throw new IllegalStateException("请先保存或取消编辑");
+        if(draft!=null)throw new IllegalStateException(Deep.t("请先保存或取消编辑"));
         prefix=prefix(slot);
         if(disk.contains(prefix+"initialized"))return;
         SharedPreferences.Editor e=disk.edit();
@@ -62,7 +62,7 @@ final class PanelPrefs {
         else if(v instanceof Boolean)e.putBoolean(k,(boolean)v);
         else if(v instanceof Integer)e.putInt(k,(int)v);
         else if(v instanceof Float)e.putFloat(k,(float)v);
-        else throw new IllegalArgumentException("不能保存面板属性 "+k);
+        else throw new IllegalArgumentException(Deep.t("不能保存面板属性 ")+k);
     }
     Map<String,Object> getAll(){
         Map<String,Object> all=new HashMap<>(disk.getAll()),out=new HashMap<>();

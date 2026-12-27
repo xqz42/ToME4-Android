@@ -182,7 +182,7 @@ final class Board {
             int a=opacity>85?70:opacity>60?45:95;
             panel.getBackground().setAlpha(a*255/100);ui.prefs.edit().putInt("boardAlpha",a).apply();draw();
         });
-        cap(head,"kbClose","关闭",1.3f,false,()->{close();if(pick!=null)pick.accept(-1,0,false);});
+        cap(head,"kbClose",Deep.t("关闭"),1.3f,false,()->{close();if(pick!=null)pick.accept(-1,0,false);});
         if(extra){
             keys(41,58,59,60,61,62,63,64,65,66,67,68,69);
             keys(70,71,72,73,74,75,83,84,85,86);

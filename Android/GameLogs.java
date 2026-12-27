@@ -18,17 +18,17 @@ final class GameLogs {
     }
     static Uri create(Context c,String name)throws Exception{
         if(Build.VERSION.SDK_INT<29){
-            if(Exports.needsPermission(c))throw new IOException("未授予存储权限");
+            if(Exports.needsPermission(c))throw new IOException(Deep.t("未授予存储权限"));
             File dir=Exports.folder(),f=new File(dir,name);
             for(int i=1;!f.createNewFile();i++)f=new File(dir,i+"-"+name);
             return Uri.fromFile(f);
         }
         Uri tree=Exports.tree(c);
-        if(tree==null)throw new IOException("未授权 tome4 文件夹");
+        if(tree==null)throw new IOException(Deep.t("未授权 tome4 文件夹"));
         Exports.verifyTree(c,tree);
         Uri folder=DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));
         Uri uri=DocumentsContract.createDocument(c.getContentResolver(),folder,"text/plain",name);
-        if(uri==null)throw new IOException("无法创建日志");
+        if(uri==null)throw new IOException(Deep.t("无法创建日志"));
         return uri;
     }
     static int session(Context c){
@@ -39,7 +39,7 @@ final class GameLogs {
         try{
             Uri uri=create(c,name("Session",".log"));
             try(ParcelFileDescriptor fd=c.getContentResolver().openFileDescriptor(uri,"w")){
-                if(fd==null)throw new IOException("无法打开日志");
+                if(fd==null)throw new IOException(Deep.t("无法打开日志"));
                 edit.putString("current",uri.toString()).commit();
                 return fd.detachFd();
             }
@@ -50,17 +50,17 @@ final class GameLogs {
         try{
             Uri uri=create(c,name("LuaError",".txt"));
             try(OutputStream out=c.getContentResolver().openOutputStream(uri,"w")){
-                if(out==null)throw new IOException("无法写入日志");
+                if(out==null)throw new IOException(Deep.t("无法写入日志"));
                 out.write(data);
             }
             prefs(c).edit().putString("lua",uri.toString()).putLong("time",System.currentTimeMillis()).apply();
             String path=uri.getPath();
             if(Build.VERSION.SDK_INT>=29)path=DocumentsContract.getDocumentId(uri);
-            String location=Exports.DIR+path.substring(path.lastIndexOf('/')+1);
-            c.runOnUiThread(()->android.widget.Toast.makeText(c,"原版错误日志已保存到 "+location,android.widget.Toast.LENGTH_LONG).show());
+            String location=Exports.directory()+path.substring(path.lastIndexOf('/')+1);
+            c.runOnUiThread(()->android.widget.Toast.makeText(c,Deep.t("原版错误日志已保存到 ")+location,android.widget.Toast.LENGTH_LONG).show());
             return location;
         }catch(Exception e){
-            c.runOnUiThread(()->android.widget.Toast.makeText(c,"日志未写入，请检查 ☰ → 系统设置 → 权限与存放位置。可在本次游戏中导出报告。",android.widget.Toast.LENGTH_LONG).show());
+            c.runOnUiThread(()->android.widget.Toast.makeText(c,Deep.t("日志未写入，请检查 ☰ → 系统设置 → 权限与存放位置。可在本次游戏中导出报告。"),android.widget.Toast.LENGTH_LONG).show());
             return null;
         }
     }

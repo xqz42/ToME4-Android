@@ -12,12 +12,12 @@ final class RootFolder {
     static File ensureChild(File parent,String name)throws IOException{
         File target=new File(parent,name);
         String[] names=parent.list((dir,s)->name.equalsIgnoreCase(s));
-        if(names==null)throw new IOException("无法查看 "+parent);
+        if(names==null)throw new IOException(Deep.t("无法查看 ")+parent);
         for(String actual:names)if(!actual.equals(name))
-            throw new IOException("已存在 "+actual+"，请先手动改为小写 "+name);
-        if(!target.exists()&&!target.mkdir()&&!target.isDirectory())throw new IOException("无法创建 "+target);
+            throw new IOException(Deep.t("已存在 ")+actual+Deep.t("，请先手动改为小写 ")+name);
+        if(!target.exists()&&!target.mkdir()&&!target.isDirectory())throw new IOException(Deep.t("无法创建 ")+target);
         if(!target.isDirectory()||!target.getCanonicalFile().equals(new File(parent.getCanonicalFile(),name)))
-            throw new IOException("请检查同名文件或链接 "+target);
+            throw new IOException(Deep.t("请检查同名文件或链接 ")+target);
         return target;
     }
     static void children(File root)throws IOException{

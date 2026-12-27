@@ -22,22 +22,22 @@ final class ModPreview {
         body.setOrientation(LinearLayout.VERTICAL);body.setPadding(2*unit,unit,2*unit,unit);
         LinearLayout row=new LinearLayout(game);row.setGravity(Gravity.CENTER_VERTICAL);body.addView(row);
         icon=new ImageView(game);icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        icon.setImageBitmap(badge(mod.id));icon.setContentDescription("模组专属标识");
+        icon.setImageBitmap(badge(mod.id));icon.setContentDescription(Deep.t("模组专属标识"));
         row.addView(icon,new LinearLayout.LayoutParams(10*unit,10*unit));
         LinearLayout meta=new LinearLayout(game);meta.setOrientation(LinearLayout.VERTICAL);
         meta.setPadding(2*unit,0,0,0);row.addView(meta,new LinearLayout.LayoutParams(0,-2,1));
         byline=line(meta,mod.author+"   ·   "+ModFilters.score(mod),16,0xffffdf9f);
         updated=line(meta,"ToME "+mod.version+"   ·   "+new ModFilters().stamp(mod),14,0xffb1cdd8);
         int downloads=Start.content.downloads(mod.key());
-        line(meta,"tome-"+mod.id+".teaa"+(downloads>0?"   ·   本机下载 "+downloads+" 次":""),14,0xffb1cdd8);
-        intro=line(body,"正在读取官网简介…",16,Color.WHITE);
+        line(meta,"tome-"+mod.id+".teaa"+(downloads>0?Deep.t("   ·   本机下载 ")+downloads+Deep.t(" 次"):""),14,0xffb1cdd8);
+        intro=line(body,Deep.t("正在读取官网简介…"),16,Color.WHITE);
         intro.setLineSpacing(0,1.18f);intro.setPadding(0,unit,0,unit);
-        line(body,entry.supported()?"模组包含第三方代码。请先备份存档，只导入信任的模组。":
-            "当前本体为 1.7.6。请到官网详情查找适配版本。",13,0xffdebd83);
+        line(body,entry.supported()?Deep.t("模组包含第三方代码。请先备份存档，只导入信任的模组。"):
+            Deep.t("当前本体为 1.7.6。请到官网详情查找适配版本。"),13,0xffdebd83);
         AlertDialog.Builder b=new AlertDialog.Builder(game).setTitle(mod.title).setView(scroll)
-            .setNeutralButton("官网详情",(d,n)->OfficialSite.details(game,mod))
-            .setNegativeButton("返回",null);
-        if(entry.supported())b.setPositiveButton("下载并检查",(d,n)->{leave.run();menu.download(entry);});
+            .setNeutralButton(Deep.t("官网详情"),(d,n)->OfficialSite.details(game,mod))
+            .setNegativeButton(Deep.t("返回"),null);
+        if(entry.supported())b.setPositiveButton(Deep.t("下载并检查"),(d,n)->{leave.run();menu.download(entry);});
         dialog=b.create();dialog.setOnDismissListener(d->request.cancel());dialog.show();
         new Thread(this::load,"Te4Preview").start();
     }
@@ -51,14 +51,14 @@ final class ModPreview {
         ModInfo.Preview p;
         try{p=request.preview(mod);}
         catch(Exception ex){
-            game.runOnUiThread(()->{if(active())intro.setText("暂时无法读取简介，可点「官网详情」查看。");});
+            game.runOnUiThread(()->{if(active())intro.setText(Deep.t("暂时无法读取简介，可点「官网详情」查看。"));});
             return;
         }
         game.runOnUiThread(()->{
             if(!active())return;
-            intro.setText(p.intro.isEmpty()?"作者未提供文字简介。":p.intro);
-            if(p.votes>=0)byline.append("  ("+p.votes+" 票)");
-            if(!p.changed.isEmpty())updated.setText("ToME "+mod.version+"   ·   发布于 "+p.changed);
+            intro.setText(p.intro.isEmpty()?Deep.t("作者未提供文字简介。"):p.intro);
+            if(p.votes>=0)byline.append("  ("+p.votes+Deep.t(" 票)"));
+            if(!p.changed.isEmpty())updated.setText("ToME "+mod.version+Deep.t("   ·   发布于 ")+p.changed);
         });
         if(p.picture.isEmpty()||request.cancelled())return;
         try{
@@ -72,7 +72,7 @@ final class ModPreview {
             if(request.cancelled())return;
             Bitmap cover=BitmapFactory.decodeByteArray(data,0,data.length,opts);
             if(cover!=null)game.runOnUiThread(()->{
-                if(active()){icon.setImageBitmap(cover);icon.setContentDescription("官网模组缩略图");}
+                if(active()){icon.setImageBitmap(cover);icon.setContentDescription(Deep.t("官网模组缩略图"));}
             });
         }catch(java.io.IOException unavailable){
             // Keep the generated badge when the optional picture is unavailable.

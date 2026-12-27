@@ -20,11 +20,11 @@ final class DlcPack {
         archive=header[0];length=Long.parseLong(header[1]);
         rows=text.substring(end+1);
         if(!header[2].equals("@dlcs")||!archive.matches("[0-9a-f]{64}")||rows.isEmpty())
-            throw new IOException("资料片清单不完整");
+            throw new IOException(Deep.t("资料片清单不完整"));
         for(String row:rows.split("\n")){
             String[] f=row.split("\t");
             if(f.length!=3||!f[2].matches("game/dlcs/[A-Za-z0-9_-]+\\.teaa[c]?"))
-                throw new IOException("资料片路径无效");
+                throw new IOException(Deep.t("资料片路径无效"));
         }
         MessageDigest full=sha();
         full.update(base);
@@ -51,7 +51,7 @@ final class DlcPack {
         return hex(h.digest());
     }
     static void mkdir(File dir)throws IOException {
-        if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("无法创建资源目录");
+        if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException(Deep.t("无法创建资源目录"));
     }
     static void clear(File dir)throws IOException {
         if(!dir.exists())return;
@@ -60,10 +60,10 @@ final class DlcPack {
         File parent=dir.getAbsoluteFile().getParentFile().getCanonicalFile();
         if(dir.isDirectory()&&new File(parent,dir.getName()).equals(dir.getCanonicalFile())){
             File[] items=dir.listFiles();
-            if(items==null)throw new IOException("无法读取临时目录");
+            if(items==null)throw new IOException(Deep.t("无法读取临时目录"));
             for(File child:items)clear(child);
         }
-        if(!dir.delete())throw new IOException("无法清理上一次导入的临时文件");
+        if(!dir.delete())throw new IOException(Deep.t("无法清理上一次导入的临时文件"));
     }
     boolean valid(File source)throws IOException {
         if(!source.isDirectory())return false;
@@ -104,20 +104,20 @@ final class DlcPack {
                 try(FileOutputStream sink=new FileOutputStream(tmp)){
                     byte[] buf=new byte[BUFFER];
                     for(int n;(n=in.read(buf))!=-1;){
-                        if((remaining-=n)<0)throw new IOException("散件超过清单大小");
+                        if((remaining-=n)<0)throw new IOException(Deep.t("散件超过清单大小"));
                         sink.write(buf,0,n);
                     }
                 }
                 String path=identifyPart(tmp);
                 if(path==null||files.containsKey(path))return false;
                 files.put(path,tmp);keep=true;return true;
-            }finally{if(!keep&&!tmp.delete()&&tmp.exists())throw new IOException("无法回收临时散件");}
+            }finally{if(!keep&&!tmp.delete()&&tmp.exists())throw new IOException(Deep.t("无法回收临时散件"));}
         }
         void install(Progress progress)throws IOException{installParts(files,progress);}
         public void close()throws IOException{clear(scratch);}
     }
     synchronized void installParts(Map<String,File> parts,Progress progress)throws IOException {
-        if(parts.size()!=rows.split("\n").length)throw new IOException("资料片散件不完整或有重复，请选择全部官方 DLC 文件");
+        if(parts.size()!=rows.split("\n").length)throw new IOException(Deep.t("资料片散件不完整或有重复，请选择全部官方 DLC 文件"));
         clear(stage);mkdir(stage);
         try{
             long need=0;
@@ -126,7 +126,7 @@ final class DlcPack {
                     throw invalid();
                 need+=src.length();
             }
-            if(stage.getUsableSpace()<need+32L*1024*1024)throw new IOException("内部存储空间不足");
+            if(stage.getUsableSpace()<need+32L*1024*1024)throw new IOException(Deep.t("内部存储空间不足"));
             long done=0;int last=-1;byte[] buffer=new byte[BUFFER];
             for(String row:rows.split("\n")){String[] f=row.split("\t");File src=parts.get(f[2]),dst=new File(stage,f[2]);
                 mkdir(dst.getParentFile());
@@ -143,9 +143,9 @@ final class DlcPack {
         if(folder.exists()){
             if(valid(folder))return;
             if(!folder.renameTo(new File(folder.getParentFile(),folder.getName()+".bad."+System.currentTimeMillis())))
-                throw new IOException("无法保留旧资料片");
+                throw new IOException(Deep.t("无法保留旧资料片"));
         }
-        if(!stage.renameTo(folder))throw new IOException("未能启用资料片，请检查内部存储");
+        if(!stage.renameTo(folder))throw new IOException(Deep.t("未能启用资料片，请检查内部存储"));
         progress.update(100);
     }
     File installed()throws IOException {
@@ -163,7 +163,7 @@ final class DlcPack {
         mkdir(stage);
         try{
             if(stage.getUsableSpace()<length+32L*1024*1024)
-                throw new IOException("内部存储空间不足，请至少留出 "+(length/1048576+33)+" MiB");
+                throw new IOException(Deep.t("内部存储空间不足，请至少留出 ")+(length/1048576+33)+" MiB");
             byte[] buffer=new byte[BUFFER];
             MessageDigest whole=sha();
             long done=0;
@@ -202,9 +202,9 @@ final class DlcPack {
             if(folder.exists()){
                 if(valid(folder))return;
                 if(!folder.renameTo(new File(folder.getParentFile(),folder.getName()+".bad."+System.currentTimeMillis())))
-                    throw new IOException("无法保留旧资料片");
+                    throw new IOException(Deep.t("无法保留旧资料片"));
             }
-            if(!stage.renameTo(folder))throw new IOException("未能启用资料片，请检查内部存储");
+            if(!stage.renameTo(folder))throw new IOException(Deep.t("未能启用资料片，请检查内部存储"));
             progress.update(100);
         }finally{clear(stage);}
     }

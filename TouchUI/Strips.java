@@ -31,7 +31,7 @@ final class Strips {
         ArrayList<Deck.Item> keys=new ArrayList<>();
         Strip(){}
         Strip(JSONArray a)throws Exception{
-            Vault.require(a.length()==7||a.length()==8||a.length()==10||a.length()==11||a.length()==12||a.length()==13,"快捷栏格式无效");
+            Vault.require(a.length()==7||a.length()==8||a.length()==10||a.length()==11||a.length()==12||a.length()==13,Deep.t("快捷栏格式无效"));
             name=a.getString(0);if(name.equals("数字技能键"))name=Deep.t("技能键");show=a.getBoolean(1);
             if(a.length()>=12){
                 JSONArray grid=a.getJSONArray(11);
@@ -46,31 +46,31 @@ final class Strips {
                 // to the closest scrolling direction without dropping their keys.
                 if(mode==2)mode=0;else if(mode==3)mode=1;
             }
-            if(a.length()==13){JSONArray grip=a.getJSONArray(12);Vault.require(grip.length()==2,"拖动柄设置无效");handleHidden=grip.getBoolean(0);handleSide=grip.getInt(1);Vault.require(handleSide>=0&&handleSide<=1,"拖动柄位置无效");}
+            if(a.length()==13){JSONArray grip=a.getJSONArray(12);Vault.require(grip.length()==2,Deep.t("拖动柄设置无效"));handleHidden=grip.getBoolean(0);handleSide=grip.getInt(1);Vault.require(handleSide>=0&&handleSide<=1,Deep.t("拖动柄位置无效"));}
             if(a.length()>=11){
                 JSONArray values=a.getJSONArray(10);
                 int[] minimum={0,0,-1,-1,30,10,0,0},maximum={20,100,0xffffff,0xffffff,200,100,100,100};
-                Vault.require(values.length()==5||values.length()==scroll.length,"滚动条属性缺失");
+                Vault.require(values.length()==5||values.length()==scroll.length,Deep.t("滚动条属性缺失"));
                 for(int j=0;j<values.length();j++){
                     double v=values.getDouble(j);
-                    Vault.require(values.get(j) instanceof Number&&v==Math.rint(v)&&v>=minimum[j]&&v<=maximum[j],"滚动条参数无效");
+                    Vault.require(values.get(j) instanceof Number&&v==Math.rint(v)&&v>=minimum[j]&&v<=maximum[j],Deep.t("滚动条参数无效"));
                     scroll[j]=(int)v;
                 }
             }
             if(a.length()>=10){handle=new KeyStyle(a.getJSONArray(8));add=new KeyStyle(a.getJSONArray(9));}
             x=(float)a.getDouble(2);y=(float)a.getDouble(3);
-            Vault.require(name.length()<=64&&x>=0&&y>=0&&x<=1&&y<=1,"快捷栏位置或名称不正确");
+            Vault.require(name.length()<=64&&x>=0&&y>=0&&x<=1&&y<=1,Deep.t("快捷栏位置或名称不正确"));
             JSONArray style=a.getJSONArray(4);
-            Vault.require(style.length()==9||style.length()==11,"快捷栏尺寸格式不支持");
+            Vault.require(style.length()==9||style.length()==11,Deep.t("快捷栏尺寸格式不支持"));
             for(int j=0;j<style.length();j++){
                 val[j]=a.getJSONArray(4).getInt(j);
-                Vault.require(val[j]>=low[j]&&val[j]<=high[j],"快捷栏尺寸不正确");
+                Vault.require(val[j]>=low[j]&&val[j]<=high[j],Deep.t("快捷栏尺寸不正确"));
             }
             for(int j=0;j<3;j++){
                 colors[j]=a.getJSONArray(5).getInt(j);
-                Vault.require(colors[j]>=-1&&colors[j]<=0xffffff,"快捷栏颜色不正确");
+                Vault.require(colors[j]>=-1&&colors[j]<=0xffffff,Deep.t("快捷栏颜色不正确"));
             }
-            background=a.optInt(7,-1);Vault.require(background>=-1&&background<=0xffffff,"背景色错误");
+            background=a.optInt(7,-1);Vault.require(background>=-1&&background<=0xffffff,Deep.t("背景色错误"));
             JSONArray buttons=a.getJSONArray(6);Vault.layout(buttons.toString());
             int biggest=100;
             for(int j=0;j<buttons.length();j++){
@@ -91,11 +91,11 @@ final class Strips {
     }
     static ArrayList<Strip> parse(String data)throws Exception{
         JSONArray a=new JSONArray(data);ArrayList<Strip> list=new ArrayList<>();
-        Vault.require(a.length()<=128,"快捷栏过多");
+        Vault.require(a.length()<=128,Deep.t("快捷栏过多"));
         int total=0;
         for(int j=0;j<a.length();j++){
             Strip b=new Strip(a.getJSONArray(j));total+=b.keys.size();
-            Vault.require(total<=4096,"快捷栏按键过多");list.add(b);
+            Vault.require(total<=4096,Deep.t("快捷栏按键过多"));list.add(b);
         }
         return list;
     }

@@ -36,7 +36,7 @@ final class MobileSheet {
         busy=true;dialog.setCancelable(false);
         ask(op,index,response->{
             busy=false;
-            if(response.isEmpty()){ui.note(t("无法确认操作，请检查点数","Check your points","Check your points"));return;}
+            if(response.isEmpty()){ui.note(t("无法确认操作，请检查点数","Check your points","ポイントを確認してください"));return;}
             boolean done=response.equals("ok");
             if(!done)ui.note(response);
             if(op>=16&&!done)return;
@@ -46,7 +46,7 @@ final class MobileSheet {
     }
     void attributes(){
         heading.setText(pointName(0)+"   "+balances[0]);
-        info.setText(t("点击 + 分配属性点，− 撤回本次分配。括号内为基础值。","Use + to allocate and − to undo this allocation. Base values in parentheses.","Use + to allocate and − to undo this allocation. Base values in parentheses."));
+        info.setText(t("点击 + 分配属性点，− 撤回本次分配。括号内为基础值。","Use + to allocate and − to undo this allocation. Base values in parentheses.","＋で能力値を上げ、−で今回の割り当てを取り消します。括弧内は基本値です。"));
         action.setVisibility(View.INVISIBLE);minus.setVisibility(View.INVISIBLE);
         for(String[] r:stats){
             LinearLayout line=box(false);int id=Integer.parseInt(r[1]);
@@ -93,7 +93,7 @@ final class MobileSheet {
             int k=i;values[i]=prefs.getInt(keys[i],100);
             ui.deck.slider(body,names[i],i==5?85:75,i==6?130:145,values[i],v->values[k]=v);
         }
-        TextView hint=label(t("背包行高和详情高度下次打开背包时生效。","Item rows and details update next time you open the bag.","Item rows and details update next time you open the bag."),14);
+        TextView hint=label(t("背包行高和详情高度下次打开背包时生效。","Item rows and details update next time you open the bag.","行の高さと詳細欄の変更は次に所持品を開くと反映されます。"),14);
         hint.setTextColor(0xff888888);body.addView(hint);
         ScrollView sc=new ScrollView(g);sc.addView(body);
         android.app.AlertDialog settings=new android.app.AlertDialog.Builder(g).setTitle(t("背包与技能调整","Inventory and talents","所持品とスキルの設定")).setView(sc)
@@ -118,7 +118,7 @@ final class MobileSheet {
         int[] draft=palette.clone();LinearLayout body=ui.style.body();
         String[] titles=t("底色|按键|分区|边框|标题|正文|次要文字|选中背景|生命底色|属性数值",
             "Background|Buttons|Sections|Border|Heading|Body|Secondary|Selection|Health|Values",
-            "Background|Buttons|Sections|Border|Heading|Body|Secondary|Selection|Health|Values").split("[|]");
+            "背景|ボタン|区分|枠|見出し|本文|補足|選択|生命|数値").split("[|]");
         ui.style.colors(body,draft,draft.length,()->{},titles,defaults);
         ScrollView sc=new ScrollView(g);sc.addView(body);
         new android.app.AlertDialog.Builder(g).setTitle(t("窗口配色","Window colors","ウィンドウ配色")).setView(sc)
@@ -261,7 +261,7 @@ final class MobileSheet {
         });
     }
     void original(int key){dialog.dismiss();Game.shortcut(key,0);}
-    String fallback(){return t("当前不可用，请打开原版界面。","Unavailable. Open the original view.","Unavailable. Open the original view.");}
+    String fallback(){return t("当前不可用，请打开原版界面。","Unavailable. Open the original view.","現在利用できません。原版の画面を開いてください。");}
     void load(int n){
 
         if(n==1){original(12);return;}page=n;filter=n==3?0:-1;branch="";active=null;
@@ -270,7 +270,7 @@ final class MobileSheet {
         rows.clear();search.setText("");selected=0;
         ui.markPage(tabs,n);
         heading.setText("…");info.setText("");action.setVisibility(View.GONE);
-        classic.setText(n==2?t("技能绑定","Key bindings","Key bindings"):t("原版界面","Original view","Original view"));
+        classic.setText(n==2?t("技能绑定","Key bindings","キー設定"):t("原版界面","Original view","原版の画面"));
         refresh(0);
     }
     void refresh(int y){
@@ -287,7 +287,7 @@ final class MobileSheet {
                     System.arraycopy(r,1,balances,0,4);pointLabels();continue;
                 }
                 if(r[0].equals("stat")&&r.length==6){stats.add(r);continue;}if(r.length!=4 && r.length!=13)continue;
-                if(r[0].equals("0")){hero.setText(page==1?r[1]:r[1]+"  ·  Lv."+r[2]);health.setText((page==1?t("物品栏 · 负重  ","Inventory · Weight  ","Inventory · Weight  "):t("负重 ","Weight ","Weight "))+r[3]);continue;}
+                if(r[0].equals("0")){hero.setText(page==1?r[1]:r[1]+"  ·  Lv."+r[2]);health.setText((page==1?t("物品栏 · 负重  ","Inventory · Weight  ","所持品 · 重量  "):t("负重 ","Weight ","重量 "))+r[3]);continue;}
                 if(r.length!=13)continue;if(page!=1)r[1]=translate(r[1]);if(page==3)r[2]=translate(r[2]);rows.add(r);
             }
             if(page==2)rows.sort(Comparator.comparing((String[] a)->a[7]).thenComparing(a->a[5]).thenComparing(a->a[2]));

@@ -51,8 +51,8 @@ final class SkillIcons {
                     keys[j]=Board.binding(Board.symbols[j],MODS[index])+Deep.t("     ·     默认技能位 ")+(index*12+j+1);
                 new android.app.AlertDialog.Builder(ui.game).setTitle(Deep.t("选择按键 · 以游戏实际绑定为准"))
                     .setItems(keys,(v,j)->action.accept(Board.symbols[j],MODS[index]))
-                    .setNegativeButton("返回",(v,n)->pick(action)).show();
-            }).setNegativeButton("取消",null).show();
+                    .setNegativeButton(Deep.t("返回"),(v,n)->pick(action)).show();
+            }).setNegativeButton(Deep.t("取消"),null).show();
     }
     boolean empty(int digit){return enabled&&active&&states[digit]==EMPTY;}
 

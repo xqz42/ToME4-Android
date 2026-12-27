@@ -110,7 +110,7 @@ public final class Game extends SDLActivity {
             .setMessage(passive
                 ?Deep.t("当前为被动移动。恢复后，用摇杆或方向键走向相邻敌人、直接点相邻敌人，都会按游戏规则普攻。恢复后需重新操作。")
                 :Deep.t("当前已开启。关闭后将切换为被动移动，摇杆、方向键和点怪都不会触发碰敌普攻。仍可主动使用技能。\n\n点头像下的盾牌或在 ☰ → 游戏操作 → 碰敌普攻 中恢复。"))
-            .setNegativeButton("取消",null)
+            .setNegativeButton(Deep.t("取消"),null)
             .setPositiveButton(passive?Deep.t("恢复普攻"):Deep.t("切换为被动"),(dialog,which)->{
                 if(bumpMode(ticket)==0)
                     Toast.makeText(this,Deep.t("角色或场景已变化，请重新查看碰敌普攻"),Toast.LENGTH_SHORT).show();

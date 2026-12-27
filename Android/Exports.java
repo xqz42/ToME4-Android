@@ -12,7 +12,7 @@ import java.util.*;
 import java.text.SimpleDateFormat;
 
 final class Exports {
-    static final String DIR=Deep.t("内部存储/tome4/");
+    static String directory(){return Deep.t("内部存储/tome4/");}
     static final String PERM=android.Manifest.permission.WRITE_EXTERNAL_STORAGE;
     static boolean needsPermission(Context c){
         return Build.VERSION.SDK_INT<29&&c.checkSelfPermission(PERM)!=0;
@@ -74,16 +74,16 @@ final class Exports {
                 // Never let the provider turn a collision into "mod (1)".
                 try(android.database.Cursor rows=r.query(DocumentsContract.buildChildDocumentsUriUsingTree(u,id),
                         new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){
-                    if(rows==null)throw new IOException(Deep.t("无法检查 ")+DIR);
+                    if(rows==null)throw new IOException(Deep.t("无法检查 ")+directory());
                     while(rows.moveToNext())if(name.equalsIgnoreCase(rows.getString(0)))
-                        throw new IOException(Deep.t("请检查同名文件或大小写 ")+DIR+name);
+                        throw new IOException(Deep.t("请检查同名文件或大小写 ")+directory()+name);
                 }
                 Uri made=DocumentsContract.createDocument(r,root,DocumentsContract.Document.MIME_TYPE_DIR,name);
                 if(made==null||!(id+"/"+name).equals(DocumentsContract.getDocumentId(made))||!matches(r,made,name))
-                    throw new IOException(Deep.t("无法建立 ")+DIR+name);
+                    throw new IOException(Deep.t("无法建立 ")+directory()+name);
             }catch(Exception e){
-                android.util.Log.w("ToME-Folders",Deep.t("无法准备 ")+DIR+name,e);
-                if(problem==null)problem=Deep.t("请检查 ")+DIR+name+Deep.t(" 的大小写、同名文件和文件夹写入权限");
+                android.util.Log.w("ToME-Folders",Deep.t("无法准备 ")+directory()+name,e);
+                if(problem==null)problem=Deep.t("请检查 ")+directory()+name+Deep.t(" 的大小写、同名文件和文件夹写入权限");
             }
         }
         if(problem!=null)throw new IOException(problem);
@@ -104,7 +104,7 @@ final class Exports {
         boolean old=Build.VERSION.SDK_INT<29;
         boolean ok=old?!needsPermission(g):tree(g)!=null;
         AlertDialog.Builder b=new AlertDialog.Builder(g).setTitle(Deep.t("权限与存放位置"))
-            .setMessage(DIR+"\n"+(old?Deep.t("存储读写权限"):Deep.t("tome4 文件夹读写权限"))+(ok?Deep.t(" · 已授权"):Deep.t(" · 未授权"))+
+            .setMessage(directory()+"\n"+(old?Deep.t("存储读写权限"):Deep.t("tome4 文件夹读写权限"))+(ok?Deep.t(" · 已授权"):Deep.t(" · 未授权"))+
                 Deep.t("\n\n备份和日志保存在 tome4。模组放入 tome4/mod，资料片放入 tome4/dlc。授权后自动补齐缺失的子目录。普通游戏和本地存档无需授权。"))
             .setNegativeButton(Deep.t("关闭"),null);
         if(!old)b.setPositiveButton(ok?Deep.t("重新选择"):Deep.t("授权目录"),(d,i)->ask(g,602,()->{}));
@@ -144,11 +144,11 @@ final class Exports {
             a.getContentResolver().takePersistableUriPermission(u,ACCESS);
             a.getSharedPreferences("transfer",0).edit().putString("rootTree",u.toString()).apply();
             if(a instanceof Game)resume((Game)a);
-            Toast.makeText(a,Deep.t("已设置 ")+DIR,Toast.LENGTH_LONG).show();return true;
+            Toast.makeText(a,Deep.t("已设置 ")+directory(),Toast.LENGTH_LONG).show();return true;
         }catch(Exception e){Toast.makeText(a,e.getMessage(),Toast.LENGTH_LONG).show();return false;}
     }
     static void copy(InputStream in,OutputStream output)throws IOException{
-        if(output==null)throw new IOException(Deep.t("无法写入 ")+DIR);
+        if(output==null)throw new IOException(Deep.t("无法写入 ")+directory());
         try(OutputStream out=output){
             byte[] buf=new byte[65536];
             for(int n;(n=in.read(buf))!=-1;)out.write(buf,0,n);
@@ -169,14 +169,14 @@ final class Exports {
     static String publish(Context c,String name,String mime,InputStream in)throws Exception{
         ContentResolver r=c.getContentResolver();
         Uri tree=tree(c);
-        if(tree==null)throw new IOException(Deep.t("请重新授权 ")+DIR);
+        if(tree==null)throw new IOException(Deep.t("请重新授权 ")+directory());
         verifyTree(c,tree);
         Uri parent=DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));
         Uri uri=DocumentsContract.createDocument(r,parent,mime,name);
-        if(uri==null)throw new FileNotFoundException(Deep.t("请重新选择 ")+DIR);
+        if(uri==null)throw new FileNotFoundException(Deep.t("请重新选择 ")+directory());
         try{
             copy(in,r.openOutputStream(uri,"w"));
-            return DIR+DocumentsContract.getDocumentId(uri).substring(DocumentsContract.getDocumentId(uri).lastIndexOf('/')+1);
+            return directory()+DocumentsContract.getDocumentId(uri).substring(DocumentsContract.getDocumentId(uri).lastIndexOf('/')+1);
         }catch(Exception e){try{DocumentsContract.deleteDocument(r,uri);}catch(Exception ignored){}throw e;}
     }
 }

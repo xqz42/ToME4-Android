@@ -20,7 +20,7 @@ assert not used-keys,used-keys
 extra=re.findall(r'WORDS.put\("([^"]+)",new String\[\]\{"([^"]+)","([^"]+)"\}',read('Deep'))
 assert all(e.strip() and s.strip() and not re.search('[一-龥]',e) and s.strip() for z,e,s in extra)
 keys.update(z for z,e,s in extra)
-for f in [*root.glob("*.java"), *(root.parent/"Android"/(name+".java") for name in ("Start","DisplayPicker","Game","Exports"))]:
+for f in [*root.glob("*.java"), *(root.parent/"Android").glob("*.java")]:
     literal=set(re.findall(r'Deep\.t\("([^"]*[一-龥][^"]*)"\)',f.read_text('utf8')))
     assert not literal-keys,(f,literal-keys)
 used.update(re.findall(r'Deep\.t\([^;\n]*?"([^"]+)"',menu))
@@ -60,3 +60,9 @@ if len(sys.argv)==2:
     print("APK guide files match sources")
 print("3 guides, 25 chapters each")
 
+
+for folder in (root,root.parent/"Android"):
+    for file in folder.glob("*.java"):
+        for i,line in enumerate(file.read_text("utf8").splitlines(),1):
+            assert not re.search(r'(?:setTitle|setText|setMessage|setHint|setPrompt|setPositiveButton|setNegativeButton|setNeutralButton|setItems|setContentDescription)\("[^"]*[一-龥]', line),(file,i,line)
+            assert not any(term in line for term in ["Ajustar cruceta","Registro de combate","Beneficios y perjuicios","Criaturas y mapa"]),(file,i)

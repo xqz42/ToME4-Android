@@ -62,7 +62,7 @@ final class OfficialMods {
         return id==null?null:new Entry("tome-"+id+".teaa","","","",path,id);
     }
     static String query(String title,String tag,int page)throws IOException{
-        if(title.length()>96||tag.length()>96||page<0||page>9999)throw new IOException("请缩短搜索内容");
+        if(title.length()>96||tag.length()>96||page<0||page>9999)throw new IOException(Deep.t("请缩短搜索内容"));
         return LIST+"?s="+URLEncoder.encode(title.trim(),"UTF-8")+"&tag="+
             URLEncoder.encode(tag.trim(),"UTF-8")+"&page="+page;
     }
@@ -85,7 +85,7 @@ final class OfficialMods {
     private static String text(String html){return text(html,170);}
     static Page parse(String html)throws IOException{
         if(html.length()>MAX_PAGE||!html.contains("addons/tome")||!html.contains("Search by title"))
-            throw new IOException("官网返回了无法识别的页面，请稍后重试或打开官网");
+            throw new IOException(Deep.t("官网返回了无法识别的页面，请稍后重试或打开官网"));
         Page result=new Page();
         long now=System.currentTimeMillis();
         Set<String> seen=new HashSet<>();
@@ -112,7 +112,7 @@ final class OfficialMods {
                 ModInfo.updated(text(cells[2]),now),ModInfo.rating(count>5?cells[5]:"")));
         }
         if(result.list.isEmpty()&&html.contains("data-downloadid-name=\""))
-            throw new IOException("模组目录结构有变化，未找到可验证的下载地址");
+            throw new IOException(Deep.t("模组目录结构有变化，未找到可验证的下载地址"));
         result.more=MORE.matcher(html).find();
         return result;
     }
@@ -140,12 +140,12 @@ final class OfficialMods {
         }
         boolean cancelled(){return cancelled||generation!=networkGeneration||!enabled();}
         private void check()throws IOException{
-            if(cancelled())throw new InterruptedIOException(enabled()?"已取消":"联网开关已关闭");
-            if(System.nanoTime()-start>240000000000L)throw new SocketTimeoutException("下载超时");
+            if(cancelled())throw new InterruptedIOException(enabled()?Deep.t("已取消"):Deep.t("联网开关已关闭"));
+            if(System.nanoTime()-start>240000000000L)throw new SocketTimeoutException(Deep.t("下载超时"));
         }
         private void copy(String url,OutputStream out,int limit,Progress progress)throws IOException{
             check();
-            if(!site(url))throw new IOException("只接受 te4.org 安全连接");
+            if(!site(url))throw new IOException(Deep.t("只接受 te4.org 安全连接"));
             HttpsURLConnection c=(HttpsURLConnection)new URL(url).openConnection();
             try{
                 synchronized(OfficialMods.class){check();current=c;active.add(this);}
@@ -156,21 +156,21 @@ final class OfficialMods {
                 c.setRequestProperty("Accept-Encoding","identity");
                 check();
                 int code=c.getResponseCode();
-                if(code!=200)throw new IOException("官网响应 "+code+"，请稍后重试");
+                if(code!=200)throw new IOException("官网响应 "+code+Deep.t("，请稍后重试"));
                 long length=c.getContentLengthLong();
-                if(length>limit)throw new IOException("官网文件过大，已停止下载");
+                if(length>limit)throw new IOException(Deep.t("官网文件过大，已停止下载"));
                 byte[] buf=new byte[32768];
                 int size=0;
                 try(InputStream in=c.getInputStream()){
                     for(int n;(n=in.read(buf))!=-1;){
                         check();
-                        if((size+=n)>limit)throw new IOException("超过允许的下载大小");
+                        if((size+=n)>limit)throw new IOException(Deep.t("超过允许的下载大小"));
                         out.write(buf,0,n);
                         if(progress!=null)progress.bytes(size,(int)length);
                     }
                 }
                 check();
-                if(size==0||length>=0&&size!=length)throw new IOException("下载不完整，请重试");
+                if(size==0||length>=0&&size!=length)throw new IOException(Deep.t("下载不完整，请重试"));
             }finally{
                 synchronized(OfficialMods.class){current=null;active.remove(this);}
                 c.disconnect();
@@ -178,13 +178,13 @@ final class OfficialMods {
         }
         ModInfo.Preview preview(Entry entry)throws IOException{
             if(!entry.details.matches("/games/addons/tome/[a-zA-Z0-9_-]{1,128}"))
-                throw new IOException("官网详情地址异常");
+                throw new IOException(Deep.t("官网详情地址异常"));
             ByteArrayOutputStream out=new ByteArrayOutputStream();
             copy(ORIGIN+entry.details,out,MAX_PAGE,null);
             return ModInfo.parse(out.toString("UTF-8"),entry);
         }
         byte[] image(String url)throws IOException{
-            if(!url.equals(ModInfo.picture(url)))throw new IOException("无效的图片地址");
+            if(!url.equals(ModInfo.picture(url)))throw new IOException(Deep.t("无效的图片地址"));
             ByteArrayOutputStream out=new ByteArrayOutputStream();
             copy(url,out,3*1024*1024,null);
             return out.toByteArray();
@@ -195,12 +195,12 @@ final class OfficialMods {
             return parse(new String(out.toByteArray(),StandardCharsets.UTF_8));
         }
         void download(Entry e,File file,Progress progress)throws IOException{
-            if(!e.id.equals(fileId(e.path)))throw new IOException("下载地址无效");
+            if(!e.id.equals(fileId(e.path)))throw new IOException(Deep.t("下载地址无效"));
             try(OutputStream out=new BufferedOutputStream(new FileOutputStream(file))){
                 copy(ORIGIN+e.path,out,MAX_FILE,progress);
             }
             try(DataInputStream in=new DataInputStream(new FileInputStream(file))){
-                if(in.readInt()!=0x504b0304)throw new IOException("下载结果不是有效的 TEAA 文件");
+                if(in.readInt()!=0x504b0304)throw new IOException(Deep.t("下载结果不是有效的 TEAA 文件"));
             }
         }
     }

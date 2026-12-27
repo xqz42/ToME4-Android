@@ -345,7 +345,7 @@ final class SaveRecovery {
         return 1;
     }
     static synchronized void checkExport(Context c)throws IOException{
-        Vault.require(!new File(root(c),JOURNAL).exists(),"正在同步世界和角色存档，请稍后重试");
+        Vault.require(!new File(root(c),JOURNAL).exists(),Deep.t("正在同步世界和角色存档，请稍后重试"));
     }
     static synchronized void startup(Context c)throws IOException{
         File journal=new File(root(c),JOURNAL);
@@ -416,7 +416,7 @@ final class SaveRecovery {
     }
     static synchronized File reconstructImport(File file)throws IOException{
         File result=side(file,".recovered");
-        Vault.require(rebuild(file,result),"无法从完整对象重建存档索引，已保留原文件");
+        Vault.require(rebuild(file,result),Deep.t("无法从完整对象重建存档索引，已保留原文件"));
         return result;
     }
     // When only the central directory was lost, rebuild it from complete,

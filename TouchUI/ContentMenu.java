@@ -21,27 +21,27 @@ final class ContentMenu {
     private AlertDialog.Builder dialog(String title){return new AlertDialog.Builder(game).setTitle(title);}
     void online(){if(ProfileLink.requireNetwork(game))new ModBrowser(game,this,store);}
     static String problem(Exception e){
-        if(e instanceof javax.net.ssl.SSLException)return "安全连接失败，请检查系统时间或更新系统证书";
-        if(e instanceof java.net.SocketTimeoutException)return "官网连接超时";
+        if(e instanceof javax.net.ssl.SSLException)return Deep.t("安全连接失败，请检查系统时间或更新系统证书");
+        if(e instanceof java.net.SocketTimeoutException)return Deep.t("官网连接超时");
         if(e instanceof java.net.UnknownHostException||e instanceof java.net.SocketException)
-            return "无法连接 te4.org，请检查网络";
-        if(e instanceof java.util.zip.ZipException)return "下载的模组压缩包已损坏";
-        return e instanceof IOException&&e.getMessage()!=null?e.getMessage():"请检查网络和可用空间";
+            return Deep.t("无法连接 te4.org，请检查网络");
+        if(e instanceof java.util.zip.ZipException)return Deep.t("下载的模组压缩包已损坏");
+        return e instanceof IOException&&e.getMessage()!=null?e.getMessage():Deep.t("请检查网络和可用空间");
     }
     void askDownload(OfficialMods.Entry entry){
-        dialog("从 te4.org 下载").setMessage(entry.title+"\n\n模组包含第三方代码，文件检查通过后仍需确认导入。")
-            .setNegativeButton("取消",null).setPositiveButton("下载并检查",(d,n)->download(entry)).show();
+        dialog(Deep.t("从 te4.org 下载")).setMessage(entry.title+Deep.t("\n\n模组包含第三方代码，文件检查通过后仍需确认导入。"))
+            .setNegativeButton(Deep.t("取消"),null).setPositiveButton(Deep.t("下载并检查"),(d,n)->download(entry)).show();
     }
     void download(OfficialMods.Entry entry){
         if(!ProfileLink.requireNetwork(game))return;
         ProgressDialog wait=new ProgressDialog(game);
-        wait.setTitle("下载并检查模组");wait.setMessage(entry.title);wait.setCancelable(false);
+        wait.setTitle(Deep.t("下载并检查模组"));wait.setMessage(entry.title);wait.setCancelable(false);
         wait.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);wait.setMax(100);wait.setIndeterminate(true);
         OfficialMods.Request task=new OfficialMods.Request();
-        wait.setButton(AlertDialog.BUTTON_NEGATIVE,"取消",(android.content.DialogInterface.OnClickListener)null);
+        wait.setButton(AlertDialog.BUTTON_NEGATIVE,Deep.t("取消"),(android.content.DialogInterface.OnClickListener)null);
         wait.show();
         wait.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->{
-            v.setEnabled(false);wait.setMessage("正在取消…");task.cancel();
+            v.setEnabled(false);wait.setMessage(Deep.t("正在取消…"));task.cancel();
         });
         new Thread(()->{
             try{
@@ -57,7 +57,7 @@ final class ContentMenu {
                     game.runOnUiThread(()->{
                         if(wait.isShowing()&&!task.cancelled()){
                             wait.setIndeterminate(false);wait.setProgress(percent);
-                            if(percent==100)wait.setMessage("正在核验版本、路径和冲突…");
+                            if(percent==100)wait.setMessage(Deep.t("正在核验版本、路径和冲突…"));
                         }
                     });
                 });
@@ -74,82 +74,82 @@ final class ContentMenu {
                 game.runOnUiThread(()->{
                     if(game.isFinishing()||game.isDestroyed())return;
                     wait.dismiss();
-                    if(!task.cancelled())dialog("未能下载或导入").setMessage(problem(failure)+"\n原有模组和存档未更改。")
-                        .setPositiveButton("重试",(d,i)->download(entry)).setNegativeButton("关闭",null).show();
+                    if(!task.cancelled())dialog(Deep.t("未能下载或导入")).setMessage(problem(failure)+Deep.t("\n原有模组和存档未更改。"))
+                        .setPositiveButton(Deep.t("重试"),(d,i)->download(entry)).setNegativeButton(Deep.t("关闭"),null).show();
                 });
             }
         },"Te4Download").start();
     }
     void dlc(){
-        String status=store.dlcRemovalPending()?"待移除 · 重启生效":store.activeDlc?"已安装":store.pending?"已有更改待重启":"尚未安装";
-        AlertDialog.Builder prompt=dialog("资料片 DLC · "+status)
-            .setMessage("Ashes of Urh'Rok\nEmbers of Rage\nForbidden Cults\nSteamtech UI 主题\n\n"+
-                (store.activeDlc?"三部资料片均已就绪。移除会影响依赖资料片的角色和存档；请先备份相关存档，确认后重启时释放导入文件。":store.pending?RESTART:
-                 "将配套的 V0.04 至 V0.06 DLC ZIP 原件（无需解压）或完整散件放入 tome4/dlc。选择这个文件夹或其他来源文件夹，校验完成后重启。"))
-            .setNegativeButton("关闭",null);
-        if(!store.activeDlc&&!store.pending)prompt.setPositiveButton("选择 DLC 文件夹",(d,i)->pick(FOLDER_DLC));
-        if(store.dlcRemovalPending())prompt.setNeutralButton("撤销移除",(d,i)->{
-            try{store.cancelDlcRemoval();transfer.message("已撤销移除","资料片会继续保留。");}
-            catch(IOException failure){transfer.message("无法撤销",failure.getMessage());}
+        String status=store.dlcRemovalPending()?Deep.t("待移除 · 重启生效"):store.activeDlc?Deep.t("已安装"):store.pending?Deep.t("已有更改待重启"):Deep.t("尚未安装");
+        AlertDialog.Builder prompt=dialog(Deep.t("资料片 DLC · ")+status)
+            .setMessage(Deep.t("Ashes of Urh'Rok\nEmbers of Rage\nForbidden Cults\nSteamtech UI 主题\n\n")+
+                (store.activeDlc?Deep.t("三部资料片均已就绪。移除会影响依赖资料片的角色和存档；请先备份相关存档，确认后重启时释放导入文件。"):store.pending?Deep.t(RESTART):
+                 Deep.t("将配套的 V0.04 至 V0.06 DLC ZIP 原件（无需解压）或完整散件放入 tome4/dlc。选择这个文件夹或其他来源文件夹，校验完成后重启。")))
+            .setNegativeButton(Deep.t("关闭"),null);
+        if(!store.activeDlc&&!store.pending)prompt.setPositiveButton(Deep.t("选择 DLC 文件夹"),(d,i)->pick(FOLDER_DLC));
+        if(store.dlcRemovalPending())prompt.setNeutralButton(Deep.t("撤销移除"),(d,i)->{
+            try{store.cancelDlcRemoval();transfer.message(Deep.t("已撤销移除"),Deep.t("资料片会继续保留。"));}
+            catch(IOException failure){transfer.message(Deep.t("无法撤销"),failure.getMessage());}
         });
-        if(store.activeDlc&&!store.dlcRemovalPending())prompt.setNeutralButton("删除资料片",(d,i)->dialog("确认移除资料片")
-            .setMessage("下次启动将删除已导入的三部资料片及配套主题。依赖这些内容的存档可能无法载入，请先备份。\n\n保留存档和原 ZIP。重启前可撤销，之后可重新导入。")
-            .setNegativeButton("取消",null).setPositiveButton("确认删除",(x,y)->{
-                try{store.scheduleDlcRemoval();transfer.message("已安排移除资料片",RESTART+"\n重启前可在原处撤销。");}
-                catch(IOException failure){transfer.message("未能安排移除",failure.getMessage());}
+        if(store.activeDlc&&!store.dlcRemovalPending())prompt.setNeutralButton(Deep.t("删除资料片"),(d,i)->dialog(Deep.t("确认移除资料片"))
+            .setMessage(Deep.t("下次启动将删除已导入的三部资料片及配套主题。依赖这些内容的存档可能无法载入，请先备份。\n\n保留存档和原 ZIP。重启前可撤销，之后可重新导入。"))
+            .setNegativeButton(Deep.t("取消"),null).setPositiveButton(Deep.t("确认删除"),(x,y)->{
+                try{store.scheduleDlcRemoval();transfer.message(Deep.t("已安排移除资料片"),Deep.t(RESTART)+Deep.t("\n重启前可在原处撤销。"));}
+                catch(IOException failure){transfer.message(Deep.t("未能安排移除"),failure.getMessage());}
             }).show());
         prompt.show();
     }
     void mods(){
         List<String> list=new ArrayList<>();
         List<String> ids=new ArrayList<>(store.ids());
-        list.add("＋ 导入模组 · 选择文件夹");
-        list.add("格式、启用与安全说明");
+        list.add(Deep.t("＋ 导入模组 · 选择文件夹"));
+        list.add(Deep.t("格式、启用与安全说明"));
 
-        for(String id:ids)list.add((store.modRemovalPending(id)?"待移除 · ":store.enabled(id)?"已接入 · ":"已停用 · ")+store.value("name.",id));
+        for(String id:ids)list.add((store.modRemovalPending(id)?Deep.t("待移除 · "):store.enabled(id)?Deep.t("已接入 · "):Deep.t("已停用 · "))+store.value("name.",id));
         String conflict=ModConflicts.first(store.activeMods());
-        String header=conflict==null?"外部模组 · "+ids.size()+" 个":conflict+"\n旧角色请保留依赖，在游戏插件页为新角色只启用一套。";
+        String header=conflict==null?Deep.t("外部模组 · ")+ids.size()+Deep.t(" 个"):conflict+Deep.t("\n旧角色请保留依赖，在游戏插件页为新角色只启用一套。");
         dialog(header).setItems(list.toArray(new String[0]),(d,i)->{
             if(i==0)pick(FOLDER_MODS);
-            else if(i==1)transfer.message("导入模组",
-                "选择一个文件夹，系统会递归检查其中的 .teaa、常用 ZIP、含多个 .teaa 的 ZIP 或含 init.lua 的单模组 ZIP。坏文件会单独跳过；只导入可信来源的 ToME 模组。内置模组受保护。\n\n"+
-                "导入后重启，在游戏主菜单「插件 / Addons」检查启用状态。点列表中的模组可停用、回退版本或删除。已有角色可能依赖特定模组，请先备份。");
+            else if(i==1)transfer.message(Deep.t("导入模组"),
+                Deep.t("选择一个文件夹，系统会递归检查其中的 .teaa、常用 ZIP、含多个 .teaa 的 ZIP 或含 init.lua 的单模组 ZIP。坏文件会单独跳过；只导入可信来源的 ToME 模组。内置模组受保护。\n\n")+
+                Deep.t("导入后重启，在游戏主菜单「插件 / Addons」检查启用状态。点列表中的模组可停用、回退版本或删除。已有角色可能依赖特定模组，请先备份。"));
             else edit(ids.get(i-2));
-        }).setNegativeButton("关闭",null).show();
+        }).setNegativeButton(Deep.t("关闭"),null).show();
     }
     private boolean blocked(String id){
         String reason=store.conflict(id);
         if(reason==null)return false;
-        transfer.message("功能重复",reason+"\n请在「模组导入与管理」中停用其中一项再继续。请先备份依赖它的存档。");
+        transfer.message(Deep.t("功能重复"),reason+Deep.t("\n请在「模组导入与管理」中停用其中一项再继续。请先备份依赖它的存档。"));
         return true;
     }
     private void edit(String id){
         boolean on=store.enabled(id),removing=store.modRemovalPending(id);
         String old=store.value("oldname.",id);
         AlertDialog.Builder prompt=dialog(store.value("name.",id))
-            .setMessage("标识  "+id+"\n"+(removing?"待移除，重启时释放文件":on?"重启后交由游戏插件页管理":"重启后不加载")+
-                (old.isEmpty()?"":"\n可切换到  "+old)+"\n\n变更前请先备份依赖此模组的存档。")
-            .setPositiveButton(removing?"撤销移除":on?"停用":"重新接入",(d,i)->{
+            .setMessage(Deep.t("标识  ")+id+"\n"+(removing?Deep.t("待移除，重启时释放文件"):on?Deep.t("重启后交由游戏插件页管理"):Deep.t("重启后不加载"))+
+                (old.isEmpty()?"":Deep.t("\n可切换到  ")+old)+Deep.t("\n\n变更前请先备份依赖此模组的存档。"))
+            .setPositiveButton(removing?Deep.t("撤销移除"):on?Deep.t("停用"):Deep.t("重新接入"),(d,i)->{
                 if((removing?on:!on)&&blocked(id))return;
-                if(removing){try{store.cancelModRemoval(id);transfer.message("已撤销移除","模组仍保留，可在重启后继续使用。");}catch(IOException e){transfer.message("无法撤销",e.getMessage());}}
+                if(removing){try{store.cancelModRemoval(id);transfer.message(Deep.t("已撤销移除"),Deep.t("模组仍保留，可在重启后继续使用。"));}catch(IOException e){transfer.message(Deep.t("无法撤销"),e.getMessage());}}
                 else change(id,false);
             });
-        if(!removing)prompt.setNegativeButton("删除",(d,i)->dialog("确认删除模组")
-            .setMessage("下次启动将删除「"+store.value("name.",id)+"」及其回退版本。依赖该模组的存档可能无法载入，请先备份。\n\n保留存档和原安装文件。重启前可撤销，之后可重新导入。")
-            .setNegativeButton("取消",null).setPositiveButton("确认删除",(x,y)->{
+        if(!removing)prompt.setNegativeButton(Deep.t("删除"),(d,i)->dialog(Deep.t("确认删除模组"))
+            .setMessage(Deep.t("下次启动将删除「")+store.value("name.",id)+Deep.t("」及其回退版本。依赖该模组的存档可能无法载入，请先备份。\n\n保留存档和原安装文件。重启前可撤销，之后可重新导入。"))
+            .setNegativeButton(Deep.t("取消"),null).setPositiveButton(Deep.t("确认删除"),(x,y)->{
                 try{
                     store.scheduleModRemoval(id);
-                    transfer.message("已安排删除模组",RESTART+"\n重启前可在原处撤销。");
-                }catch(IOException failure){transfer.message("未能删除模组",failure.getMessage());}
+                    transfer.message(Deep.t("已安排删除模组"),Deep.t(RESTART)+Deep.t("\n重启前可在原处撤销。"));
+                }catch(IOException failure){transfer.message(Deep.t("未能删除模组"),failure.getMessage());}
             }).show());
-        prompt.setNeutralButton(old.isEmpty()||removing?"返回":"切换版本",(d,i)->{if(old.isEmpty()||removing)mods();else change(id,true);});
+        prompt.setNeutralButton(old.isEmpty()||removing?Deep.t("返回"):Deep.t("切换版本"),(d,i)->{if(old.isEmpty()||removing)mods();else change(id,true);});
         prompt.show();
     }
     private void change(String id,boolean revert){
         String dependency=ModConflicts.dependency(id,!store.enabled(id),store.activeMods());
-        if(!revert&&dependency!=null){transfer.message("请检查模组依赖",dependency);return;}
-        if(store.change(id,revert))transfer.message("模组设置已保存",RESTART);
-        else transfer.message("无法更改模组","请检查文件和剩余空间。");
+        if(!revert&&dependency!=null){transfer.message(Deep.t("请检查模组依赖"),dependency);return;}
+        if(store.change(id,revert))transfer.message(Deep.t("模组设置已保存"),Deep.t(RESTART));
+        else transfer.message(Deep.t("无法更改模组"),Deep.t("请检查文件和剩余空间。"));
     }
     private void pick(int request){
         try{
@@ -160,13 +160,13 @@ final class ContentMenu {
                     android.provider.DocumentsContract.buildDocumentUri(Exports.PROVIDER,"primary:tome4/"+child));
             game.startActivityForResult(choose,request);
         }catch(android.content.ActivityNotFoundException missing){
-            transfer.message("无法选择文件","请启用系统的文件管理器后重试。");
+            transfer.message(Deep.t("无法选择文件"),Deep.t("请启用系统的文件管理器后重试。"));
         }
     }
     private InputStream open(Uri uri)throws IOException{
-        if(!"content".equals(uri.getScheme()))throw new IOException("请使用系统文件选择器");
+        if(!"content".equals(uri.getScheme()))throw new IOException(Deep.t("请使用系统文件选择器"));
         InputStream in=game.getContentResolver().openInputStream(uri);
-        if(in==null)throw new IOException("无法打开所选文件");
+        if(in==null)throw new IOException(Deep.t("无法打开所选文件"));
         return in;
     }
     private interface Work{Runnable run(ProgressDialog progress)throws Exception;}
@@ -180,7 +180,7 @@ final class ContentMenu {
             try{result=task.run(wait);}
             catch(Exception failure){
                 android.util.Log.w("ToME-Import",title,failure);
-                result=()->transfer.message("未完成导入",failure.getMessage()+"\n当前游戏和存档未改动。");
+                result=()->transfer.message(Deep.t("未完成导入"),failure.getMessage()+Deep.t("\n当前游戏和存档未改动。"));
             }
             final Runnable show=result;
             game.runOnUiThread(()->{
@@ -198,20 +198,20 @@ final class ContentMenu {
         }
         if(files.isEmpty())return;
         if(files.size()>(request==DLC?1:AddonArchive.MAX)){
-            transfer.message("文件过多",request==DLC?"请只选择一个 DLC ZIP":"请每批选择不超过 32 个文件");return;
+            transfer.message(Deep.t("文件过多"),request==DLC?Deep.t("请只选择一个 DLC ZIP"):Deep.t("请每批选择不超过 32 个文件"));return;
         }
         if(request==DLC){
             if(store.activeDlc||store.pending){dlc();return;}
-            background("正在导入并校验三部资料片…",true,progress->{
+            background(Deep.t("正在导入并校验三部资料片…"),true,progress->{
                 try(InputStream in=open(files.iterator().next())){
                     store.dlc.install(in,n->game.runOnUiThread(()->progress.setProgress(n)));
                 }
                 store.dlcImported();
-                return ()->transfer.message("DLC 已导入","3 部资料片和配套主题已通过校验。\n"+RESTART);
+                return ()->transfer.message(Deep.t("DLC 已导入"),Deep.t("3 部资料片和配套主题已通过校验。\n")+Deep.t(RESTART));
             });
             return;
         }
-        background("正在检查模组、版本与冲突…",false,progress->{
+        background(Deep.t("正在检查模组、版本与冲突…"),false,progress->{
             DlcPack.clear(store.stage);
             try{
                 AddonArchive batch=new AddonArchive(store.stage,store.base);
@@ -225,9 +225,9 @@ final class ContentMenu {
         // One-shot SAF read. A mod import must not retain access to unrelated folders.
         boolean dlc=request==FOLDER_DLC;
         if(dlc&&(store.activeDlc||store.pending)){dlc();return;}
-        background(dlc?"正在递归检查 DLC 文件夹…":"正在递归检查并导入模组…",false,progress->{
+        background(dlc?Deep.t("正在递归检查 DLC 文件夹…"):Deep.t("正在递归检查并导入模组…"),false,progress->{
             List<Uri> found=new ArrayList<>(); collect(tree,found,0,new int[]{0});
-            if(found.isEmpty())throw new IOException("文件夹及子文件夹中没有可导入文件");
+            if(found.isEmpty())throw new IOException(Deep.t("文件夹及子文件夹中没有可导入文件"));
             if(dlc){
                 int failed=0;StringBuilder why=new StringBuilder();boolean installed=false;
                 try(DlcPack.Parts parts=store.dlc.new Parts()){
@@ -242,8 +242,8 @@ final class ContentMenu {
                 if(!installed)try{parts.install(n->{});store.dlcImported();installed=true;}
                     catch(Exception e){failed++;if(why.length()<500)why.append(problem(e)).append('\n');}
                 }
-                if(!installed)throw new IOException("未找到与本版本匹配的完整官方 DLC 包或全套散件（每项需匹配内置哈希）。失败 "+failed+" 项\n"+why);
-                return ()->transfer.message("DLC 已导入","资料片和主题均通过清单校验。\n"+RESTART);
+                if(!installed)throw new IOException(Deep.t("未找到与本版本匹配的完整官方 DLC 包或全套散件（每项需匹配内置哈希）。失败 ")+failed+Deep.t(" 项\n")+why);
+                return ()->transfer.message(Deep.t("DLC 已导入"),Deep.t("资料片和主题均通过清单校验。\n")+Deep.t(RESTART));
             }
             DlcPack.clear(store.stage);AddonArchive batch=new AddonArchive(store.stage,store.base);
             int fail=0;StringBuilder why=new StringBuilder();
@@ -252,35 +252,35 @@ final class ContentMenu {
                 try(InputStream in=open(u)){batch.candidate(in);
                 }catch(Exception e){fail++;if(why.length()<800)why.append(displayName(u)).append("：").append(problem(e)).append('\n');}
             }
-            if(batch.mods.isEmpty()&&batch.skipped.isEmpty()){discard();throw new IOException("没有可用模组。失败 "+fail+" 项\n"+why);}
-            if(fail>0)batch.skipped.add("失败 "+fail+" 项：\n"+why);
+            if(batch.mods.isEmpty()&&batch.skipped.isEmpty()){discard();throw new IOException(Deep.t("没有可用模组。失败 ")+fail+Deep.t(" 项\n")+why);}
+            if(fail>0)batch.skipped.add(Deep.t("失败 ")+fail+Deep.t(" 项：\n")+why);
             return ()->preview(batch);
         });
     }
-    private String displayName(Uri u){try(android.database.Cursor c=game.getContentResolver().query(u,new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){return c!=null&&c.moveToFirst()?c.getString(0):"未命名文件";}catch(Exception e){return "未命名文件";}}
+    private String displayName(Uri u){try(android.database.Cursor c=game.getContentResolver().query(u,new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){return c!=null&&c.moveToFirst()?c.getString(0):Deep.t("未命名文件");}catch(Exception e){return Deep.t("未命名文件");}}
     private void collect(Uri dir,List<Uri> out,int depth,int[] count)throws IOException{
-        if(!"content".equals(dir.getScheme()))throw new IOException("请使用系统文件夹选择器");
+        if(!"content".equals(dir.getScheme()))throw new IOException(Deep.t("请使用系统文件夹选择器"));
         try{String id=android.provider.DocumentsContract.getTreeDocumentId(dir);Uri root=android.provider.DocumentsContract.buildDocumentUriUsingTree(dir,id);walk(dir,root,out,depth,count);}
         catch(IOException e){throw e;}
-        catch(Exception e){throw new IOException("无法读取所选文件夹",e);}
+        catch(Exception e){throw new IOException(Deep.t("无法读取所选文件夹"),e);}
     }
     private void walk(Uri tree,Uri doc,List<Uri> out,int depth,int[] count)throws IOException{
-        if(depth>16)throw new IOException("文件夹超过 16 层，请选择更具体的子目录");
+        if(depth>16)throw new IOException(Deep.t("文件夹超过 16 层，请选择更具体的子目录"));
         android.database.Cursor c=null;
         try{String id=android.provider.DocumentsContract.getDocumentId(doc);Uri children=android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree,id);
             c=game.getContentResolver().query(children,new String[]{android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null);
-            if(c==null)throw new IOException("无法列出所选目录");
+            if(c==null)throw new IOException(Deep.t("无法列出所选目录"));
             while(c.moveToNext()){
-                if(++count[0]>2000)throw new IOException("文件夹超过 2000 项，请选择更具体的子目录");
+                if(++count[0]>2000)throw new IOException(Deep.t("文件夹超过 2000 项，请选择更具体的子目录"));
                 String child=c.getString(0),mime=c.getString(1);Uri u=android.provider.DocumentsContract.buildDocumentUriUsingTree(tree,child);
                 if(android.provider.DocumentsContract.Document.MIME_TYPE_DIR.equals(mime))walk(tree,u,out,depth+1,count);else out.add(u);
             }
         }catch(IOException e){throw e;}
-        catch(Exception e){throw new IOException("无法读取文件夹，请检查目录授权",e);}finally{if(c!=null)c.close();}
+        catch(Exception e){throw new IOException(Deep.t("无法读取文件夹，请检查目录授权"),e);}finally{if(c!=null)c.close();}
     }
     private void discard(){
         try{DlcPack.clear(store.stage);}
-        catch(IOException e){android.util.Log.w("ToME-Import","清理暂存文件失败",e);}
+        catch(IOException e){android.util.Log.w("ToME-Import",Deep.t("清理暂存文件失败"),e);}
     }
     private void preview(AddonArchive batch){
         List<String> ids=new ArrayList<>(),names=new ArrayList<>();
@@ -288,18 +288,18 @@ final class ContentMenu {
             String id=entry.getKey();
             AddonArchive.Mod mod=entry.getValue();
             String old=store.value("mod.",id);
-            if(old.equals(mod.hash)&&store.enabled(id)&&!store.modRemovalPending(id)){batch.skipped.add(id+" · 已导入");continue;}
+            if(old.equals(mod.hash)&&store.enabled(id)&&!store.modRemovalPending(id)){batch.skipped.add(id+Deep.t(" · 已导入"));continue;}
             String why=store.conflict(id);
-            if(why!=null){batch.skipped.add(why+" 请先在模组管理中停用另一项。");continue;}
+            if(why!=null){batch.skipped.add(why+Deep.t(" 请先在模组管理中停用另一项。"));continue;}
             ids.add(id);
-            names.add((old.isEmpty()?"新增":old.equals(mod.hash)?"重新接入":"更新 "+store.value("name.",id)+" →")+
+            names.add((old.isEmpty()?Deep.t("新增"):old.equals(mod.hash)?Deep.t("重新接入"):Deep.t("更新 ")+store.value("name.",id)+" →")+
                       "  "+mod.label+"\n"+mod.id+("better_item_desc".equals(id)?
-                          " · 与内置中文物品描述二选一。默认不启用，重启后在游戏「插件」中切换。":
-                          "improved_combat_text_v2e_cjk".equals(id)?" · 与原版飘字二选一，请重启后在「插件」中切换。":
-                          "arcanum-patches".equals(id)?" · 需同时接入 Arcanum 本体。":""));
+                          Deep.t(" · 与内置中文物品描述二选一。默认不启用，重启后在游戏「插件」中切换。"):
+                          "improved_combat_text_v2e_cjk".equals(id)?Deep.t(" · 与原版飘字二选一，请重启后在「插件」中切换。"):
+                          "arcanum-patches".equals(id)?Deep.t(" · 需同时接入 Arcanum 本体。"):""));
         }
         String skip=TextUtils.join("\n",batch.skipped);
-        if(ids.isEmpty()){discard();transfer.message("没有需要导入的模组",skip);return;}
+        if(ids.isEmpty()){discard();transfer.message(Deep.t("没有需要导入的模组"),skip);return;}
         Set<String> picked=new LinkedHashSet<>();
         boolean[] selected=new boolean[ids.size()];
         boolean overlapping=false;
@@ -307,10 +307,10 @@ final class ContentMenu {
             String id=ids.get(i);
             if(ModConflicts.conflict(id,ids)!=null){
                 overlapping=true;
-                names.set(i,names.get(i)+" · "+ModConflicts.title(id)+"（与同功能项二选一）");
+                names.set(i,names.get(i)+" · "+ModConflicts.title(id)+Deep.t("（与同功能项二选一）"));
             }else{selected[i]=true;picked.add(id);}
         }
-        AlertDialog.Builder prompt=dialog(overlapping?"勾选可信模组 · 同功能二选一\n已取消重复项的默认勾选，可能影响存档":"确认导入 · 仅勾选可信模组\n模组含 Lua 代码，可能影响存档")
+        AlertDialog.Builder prompt=dialog(overlapping?Deep.t("勾选可信模组 · 同功能二选一\n已取消重复项的默认勾选，可能影响存档"):Deep.t("确认导入 · 仅勾选可信模组\n模组含 Lua 代码，可能影响存档"))
             .setMultiChoiceItems(names.toArray(new String[0]),selected,(d,i,on)->{
                 ModConflicts.choose(picked,ids.get(i),on);
                 for(int j=0;j<ids.size();j++){
@@ -318,18 +318,18 @@ final class ContentMenu {
                     ((AlertDialog)d).getListView().setItemChecked(j,selected[j]);
                 }
             })
-            .setOnCancelListener(d->discard()).setNegativeButton("取消",(d,i)->discard())
-            .setPositiveButton("确认导入",(d,i)->{
+            .setOnCancelListener(d->discard()).setNegativeButton(Deep.t("取消"),(d,i)->discard())
+            .setPositiveButton(Deep.t("确认导入"),(d,i)->{
                 if(picked.isEmpty()){discard();return;}
-                background("正在保存模组…",false,progress->{
+                background(Deep.t("正在保存模组…"),false,progress->{
                     try{store.commit(batch,picked);}finally{discard();}
-                    return ()->transfer.message("已导入 "+picked.size()+" 个模组",RESTART+
-                        "\n在游戏主菜单「插件 / Addons」检查启用状态。");
+                    return ()->transfer.message(Deep.t("已导入 ")+picked.size()+Deep.t(" 个模组"),Deep.t(RESTART)+
+                        Deep.t("\n在游戏主菜单「插件 / Addons」检查启用状态。"));
                 });
             });
         if(batch.skipped.isEmpty())prompt.show();
-        else dialog("已跳过 "+batch.skipped.size()+" 项").setMessage(skip)
-            .setPositiveButton("继续",(d,i)->prompt.show()).setNegativeButton("取消",(d,i)->discard())
+        else dialog(Deep.t("已跳过 ")+batch.skipped.size()+Deep.t(" 项")).setMessage(skip)
+            .setPositiveButton(Deep.t("继续"),(d,i)->prompt.show()).setNegativeButton(Deep.t("取消"),(d,i)->discard())
             .setOnCancelListener(d->discard()).show();
     }
 }

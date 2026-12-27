@@ -23,7 +23,7 @@ import org.json.JSONArray;
 /** Overlay captions are independent of the command and its accessibility name. */
 final class TouchOptions {
     private static final String[] IDS={"touchMode","center","eye","menu","keyboard"};
-    private final String[] NAMES={Deep.t("触屏／鼠标切换"),"视角居中",Deep.t("显示／隐藏快捷按键"),"触控菜单",Deep.t("英文键盘入口")};
+    private String[] names(){return new String[]{Deep.t("触屏／鼠标切换"),Deep.t("视角居中"),Deep.t("显示／隐藏快捷按键"),Deep.t("触控菜单"),Deep.t("英文键盘入口")};}
     private static final String[][] WORDS={
         {"touchModeDirect","触屏","触屏模式"},{"touchModePad","鼠标","鼠标模式"},
         {"center","居中","视角居中"},{"eyeHide","隐藏","隐藏快捷按键"},{"eyeShow","显示","显示快捷按键"},
@@ -125,7 +125,7 @@ final class TouchOptions {
                 }
             }else{
                 String[] heads={"Command","Type","BindKey","BindChar","ABC","Fn","Top","Bottom","Opacity","Close","SystemIme"};
-                String[] labels={"指令","打字","绑定按键","绑定字符","ABC","Fn / Num","移到顶部","移到底部","透明度",Deep.t("关闭"),new MenuLanguage(ui.game).text("系统输入法")};
+                String[] labels={Deep.t("指令"),Deep.t("打字"),Deep.t("绑定按键"),Deep.t("绑定字符"),"ABC","Fn / Num",Deep.t("移到顶部"),Deep.t("移到底部"),Deep.t("透明度"),Deep.t("关闭"),Deep.t("系统输入法")};
                 for(int i=0;i<heads.length;i++)if(id.equals("kb"+heads[i]))base[j]=labels[i];
             }
             String caption=text(id,base[j]);
@@ -159,7 +159,7 @@ final class TouchOptions {
         help.setText(Deep.t("留空使用默认文字。在「自定义面板 → 全部控件」中选择「键盘按键」或「键盘功能键」，可以逐键修改外观。"));
         body.addView(help);
         EditText[] fields=new EditText[WORDS.length];
-        for(int i=0;i<WORDS.length;i++)fields[i]=field(body,Deep.t(WORDS[i][2]),WORDS[i][0],WORDS[i][1]);
+        for(int i=0;i<WORDS.length;i++)fields[i]=field(body,Deep.t(WORDS[i][2]),WORDS[i][0],Deep.t(WORDS[i][1]));
         ScrollView sc=new ScrollView(ui.game);sc.addView(body);
         AlertDialog dialog=new AlertDialog.Builder(ui.game).setTitle(Deep.t("按钮文字")).setView(sc)
             .setPositiveButton(Deep.t("应用"),(d,n)->{
@@ -177,14 +177,14 @@ final class TouchOptions {
     }
     static int[] parse(String value)throws Exception{
         JSONArray a=new JSONArray(value);
-        Vault.require(a.length()==5,"悬浮按钮属性缺失");
+        Vault.require(a.length()==5,Deep.t("悬浮按钮属性缺失"));
         int[] v=new int[5];
         for(int i=0;i<v.length;i++){
             Object raw=a.get(i);
-            Vault.require(raw instanceof Number,"悬浮按钮格式错误");
+            Vault.require(raw instanceof Number,Deep.t("悬浮按钮格式错误"));
             double x=((Number)raw).doubleValue();
             int min=i==0?60:i==1?15:-1, max=i==0?180:i==1?100:0xffffff;
-            Vault.require(x>=min&&x<=max&&x==Math.rint(x),"悬浮按钮参数越界");
+            Vault.require(x>=min&&x<=max&&x==Math.rint(x),Deep.t("悬浮按钮参数越界"));
             v[i]=(int)x;
         }
         return v;
@@ -196,7 +196,7 @@ final class TouchOptions {
         return new int[]{ui.style.vals[10],Math.max(30,ui.style.vals[7]*ui.prefs.getInt("opacity",83)/100),-1,-1,-1};
     }
     void menu(){
-        new AlertDialog.Builder(ui.game).setTitle(Deep.t("悬浮按钮 · 拖动按钮可移位")).setItems(NAMES,(d,n)->edit(n))
+        new AlertDialog.Builder(ui.game).setTitle(Deep.t("悬浮按钮 · 拖动按钮可移位")).setItems(names(),(d,n)->edit(n))
             .setNegativeButton(Deep.t("关闭"),null)
             .show();
     }
@@ -215,7 +215,7 @@ final class TouchOptions {
         String[] names=words(id);
         EditText[] fields=new EditText[names.length];CheckBox[] blank=new CheckBox[names.length];
         for(int i=0;i<names.length;i++){
-            for(String[] row:WORDS)if(row[0].equals(names[i]))fields[i]=field(body,row[2],row[0],row[1]);
+            for(String[] row:WORDS)if(row[0].equals(names[i]))fields[i]=field(body,Deep.t(row[2]),row[0],Deep.t(row[1]));
             blank[i]=blank(body,names[i]);
         }
         CheckBox visible=new CheckBox(ui.game);visible.setText(Deep.t("显示此入口"));
@@ -227,7 +227,7 @@ final class TouchOptions {
         ui.deck.slider(body,Deep.t("不透明度"),15,100,cfg[1],v->cfg[1]=v);
         ui.style.colors(body,colors,3,()->{});
         ScrollView scroll=new ScrollView(ui.game);scroll.addView(body);
-        AlertDialog dialog=new AlertDialog.Builder(ui.game).setTitle(NAMES[index]).setView(scroll)
+        AlertDialog dialog=new AlertDialog.Builder(ui.game).setTitle(names()[index]).setView(scroll)
             .setPositiveButton(Deep.t("应用"),(d,n)->{
                 JSONArray a=new JSONArray().put(cfg[0]).put(cfg[1]);
                 for(int v:colors)a.put(v);

@@ -72,34 +72,34 @@ final class MoveStick {
     static void validate(String raw) throws Exception {
         JSONObject j = new JSONObject(raw);
         Vault.require((j.length() == 7 || j.length() == 8) && j.has("mode") && j.has("x") && j.has("y")
-            && j.has("size") && j.has("alpha") && j.has("interval") && j.has("dead"), "移动控件配置字段无效");
-        Vault.require(j.length()==7||j.has("colors"),"移动控件颜色缺失");
+            && j.has("size") && j.has("alpha") && j.has("interval") && j.has("dead"), Deep.t("移动控件配置字段无效"));
+        Vault.require(j.length()==7||j.has("colors"),Deep.t("移动控件颜色缺失"));
         String mode = j.getString("mode");
-        Vault.require(mode.equals("stick") || mode.equals("grid"), "移动控件模式无效");
+        Vault.require(mode.equals("stick") || mode.equals("grid"), Deep.t("移动控件模式无效"));
         Object xv=j.get("x"), yv=j.get("y");
-        Vault.require(xv instanceof Number && yv instanceof Number, "移动控件位置类型无效");
+        Vault.require(xv instanceof Number && yv instanceof Number, Deep.t("移动控件位置类型无效"));
         double x = ((Number)xv).doubleValue(), y = ((Number)yv).doubleValue();
-        Vault.require(Double.isFinite(x) && Double.isFinite(y) && x >= 0 && x <= 1 && y >= 0 && y <= 1, "移动控件位置无效");
+        Vault.require(Double.isFinite(x) && Double.isFinite(y) && x >= 0 && x <= 1 && y >= 0 && y <= 1, Deep.t("移动控件位置无效"));
         int size=integer(j,"size"), alpha=integer(j,"alpha"), interval=integer(j,"interval"), dead=integer(j,"dead");
         Vault.require(size >= 60 && size <= 180 && alpha >= 20 && alpha <= 100
-            && interval >= 120 && interval <= 900 && dead >= 8 && dead <= 45, "移动控件参数无效");
+            && interval >= 120 && interval <= 900 && dead >= 8 && dead <= 45, Deep.t("移动控件参数无效"));
         if(j.has("colors")){
             JSONArray colors=j.getJSONArray("colors");
-            Vault.require(colors.length()==4,"摇杆颜色数量无效");
+            Vault.require(colors.length()==4,Deep.t("摇杆颜色数量无效"));
             for(int i=0;i<4;i++){
                 Object value=colors.get(i);
-                Vault.require(value instanceof Number,"摇杆颜色类型无效");
+                Vault.require(value instanceof Number,Deep.t("摇杆颜色类型无效"));
                 double color=((Number)value).doubleValue();
-                Vault.require(Double.isFinite(color)&&color==Math.rint(color)&&color>=-1&&color<=0xffffff,"摇杆颜色无效");
+                Vault.require(Double.isFinite(color)&&color==Math.rint(color)&&color>=-1&&color<=0xffffff,Deep.t("摇杆颜色无效"));
             }
         }
     }
 
     private static int integer(JSONObject j,String key)throws Exception{
         Object value=j.get(key);
-        Vault.require(value instanceof Number, "移动控件参数类型无效");
+        Vault.require(value instanceof Number, Deep.t("移动控件参数类型无效"));
         double n=((Number)value).doubleValue();
-        Vault.require(Double.isFinite(n)&&n==Math.rint(n)&&n>=Integer.MIN_VALUE&&n<=Integer.MAX_VALUE,"移动控件参数格式无效");
+        Vault.require(Double.isFinite(n)&&n==Math.rint(n)&&n>=Integer.MIN_VALUE&&n<=Integer.MAX_VALUE,Deep.t("移动控件参数格式无效"));
         return (int)n;
     }
 
@@ -172,7 +172,7 @@ final class MoveStick {
     void modes(){
         boolean g=grid();
         new AlertDialog.Builder(ui.game).setTitle(Deep.t("移动方式")+" · "+modeName())
-            .setItems(new String[]{Deep.t(g?"切换为摇杆":"切换为方向键"),tr(g?"调整方向键":"调整摇杆",g?"Adjust D-pad":"Adjust joystick",g?"Ajustar cruceta":"Ajustar palanca"),
+            .setItems(new String[]{Deep.t(g?"切换为摇杆":"切换为方向键"),Deep.t(g?"调整方向键":"调整摇杆"),
                 Deep.t(ui.prefs.getBoolean("pad",true)?"隐藏移动控件":"显示移动控件")},(d,n)->{
                 if(n==0)choose(!g);
                 else if(n==2)ui.toggle("pad");

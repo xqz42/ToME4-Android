@@ -22,9 +22,9 @@ final class PackAccess {
         a.startActivityForResult(request,PICK);
     }
     static InputStream selected(Context c,Uri uri)throws IOException{
-        if(uri==null||!"content".equals(uri.getScheme()))throw new IOException("请通过系统文件选择器选择资源 ZIP");
+        if(uri==null||!"content".equals(uri.getScheme()))throw new IOException(Deep.t("请通过系统文件选择器选择资源 ZIP"));
         InputStream input=c.getContentResolver().openInputStream(uri);
-        if(input==null)throw new IOException("无法读取所选文件");
+        if(input==null)throw new IOException(Deep.t("无法读取所选文件"));
         return input;
     }
     // Look for the exact versioned name only, never scan the user's other files.

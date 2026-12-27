@@ -47,6 +47,18 @@ public class LanguageTest extends Context implements SharedPreferences {
  public void apply(){}
  void check(String guide,String title){
   MenuLanguage lang=new MenuLanguage(this);
+  Deep.init(this);
+  int col=guide.equals("controls")?0:guide.endsWith("_ja")?2:1;
+  String[][] probes={
+    {"导出完整备份","Export full backup","完全バックアップを出力"},
+    {"筛选模组","Filter mods","MOD を絞り込む"},
+    {"开发者模式","Developer mode","開発者モード"},
+    {"删除资料片","Remove DLC","DLC を削除"},
+    {"调整方向键","Adjust D-pad","方向キー設定"},
+    {"排序方式","Sort by","並び順"},
+    {"应用设置","App settings","アプリ設定"}
+  };
+  for(String[] row:probes)if(!Deep.t(row[0]).equals(row[col])||!lang.text(row[0]).equals(row[col]))throw new AssertionError(row[0]+" => "+Deep.t(row[0]));
   if(!lang.guideResource().equals(guide)||!lang.text("用户手册").equals(title))throw new AssertionError();
  }
  void select(int i){

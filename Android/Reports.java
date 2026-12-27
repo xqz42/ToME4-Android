@@ -55,7 +55,7 @@ public final class Reports extends Application {
                 if(time>prefs.getLong("noticed",0)||(!exit.isEmpty()&&!exit.equals(prefs.getString("exit","")))){
                     prefs.edit().putLong("noticed",time).putString("exit",exit).apply();
                     g.runOnUiThread(()->{
-                        if(!g.isDestroyed()&&!g.isFinishing())ui.note("检测到错误记录，可在 ☰ → 系统设置 → 错误报告 中查看和导出");
+                        if(!g.isDestroyed()&&!g.isFinishing())ui.note(Deep.t("检测到错误记录，可在 ☰ → 系统设置 → 错误报告 中查看和导出"));
                     });
                 }
                 try{Thread.sleep(5000);}catch(InterruptedException e){return;}
@@ -69,9 +69,9 @@ public final class Reports extends Application {
         String status;
         try{
             int state=Game.relayState();
-            status=state==1?"自检通过":state==0?"等待初始化":"自检失败";
-        }catch(UnsatisfiedLinkError missing){status="未加载";}
-        return "ToME "+version+" · Lua 5.1 协程兼容层 v2 · "+status;
+            status=state==1?Deep.t("自检通过"):state==0?Deep.t("等待初始化"):Deep.t("自检失败");
+        }catch(UnsatisfiedLinkError missing){status=Deep.t("未加载");}
+        return "ToME "+version+Deep.t(" · Lua 5.1 协程兼容层 v2 · ")+status;
     }
     static String summary(Context c){
         String info=exitInfo(c);
@@ -80,7 +80,7 @@ public final class Reports extends Application {
         byte[] data=GameLogs.read(c,newer?"lua":"java",700);
         if(data==null)data=GameLogs.read(c,newer?"java":"lua",700);
         if(data!=null)info+="\n"+new String(data,java.nio.charset.StandardCharsets.UTF_8);
-        return runtime(c)+"\n\n"+(info.isEmpty()?"暂未检测到错误，也可以导出运行日志。":info.trim());
+        return runtime(c)+"\n\n"+(info.isEmpty()?Deep.t("暂未检测到错误，也可以导出运行日志。"):info.trim());
     }
     static void add(ZipOutputStream z,String name,byte[] bytes)throws IOException{
         z.putNextEntry(new ZipEntry(name));z.write(bytes);z.closeEntry();

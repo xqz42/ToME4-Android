@@ -119,7 +119,7 @@ final class ModInfo {
         String marker="<div class=\"content\">";
         int start=html.indexOf(marker,node);
         if(section<0||node<section||node>section+300||start<node)
-            throw new IOException("官网暂无可用简介");
+            throw new IOException(Deep.t("官网暂无可用简介"));
         start+=marker.length();
         int end=Math.min(start+65536,html.length());
         for(String stop:new String[]{"See addon usage in the","<div class=\"fivestar","<div class=\"view ","<div id=\"comments\"","<div class=\"links","</div>"}){

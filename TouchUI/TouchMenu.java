@@ -169,7 +169,7 @@ final class TouchMenu {
         p.add(lang.text("备份迁移"),ui.transfer::menu);
         p.add(lang.text("权限与存放位置"),()->Exports.permissions(game));
         p.add(lang.text("错误报告 · 查看与导出"),ui.transfer::report);
-        p.add(lang.text("菜单语言"),()->lang.choose(()->new TouchMenu(ui).show(3)));
+        p.add(lang.text("菜单语言"),()->lang.choose(()->{ui.render();new TouchMenu(ui).show(3);}));
         return p;
     }
     private void groundTap(){

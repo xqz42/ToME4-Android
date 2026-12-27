@@ -16,26 +16,26 @@ final class ModFilters {
         String[] labels=new String[ModInfo.MENU.length];
         int checked=0;
         for(int i=0;i<labels.length;i++){
-            labels[i]=ModInfo.ORDER[ModInfo.MENU[i]];
+            labels[i]=Deep.t(ModInfo.ORDER[ModInfo.MENU[i]]);
             if(order==ModInfo.MENU[i])checked=i;
         }
-        new AlertDialog.Builder(game).setTitle("排序方式")
+        new AlertDialog.Builder(game).setTitle(Deep.t("排序方式"))
             .setSingleChoiceItems(labels,checked,(d,n)->{order=ModInfo.MENU[n];d.dismiss();update.run();})
-            .setNegativeButton("取消",null).show();
+            .setNegativeButton(Deep.t("取消"),null).show();
     }
     boolean applied(){return range!=0||score!=0||history!=0||version!=0||!author.isEmpty();}
     private long start,end;
 
     static String score(OfficialMods.Entry mod){
-        return mod.rating<0?"暂无评分":String.format(Locale.ROOT,"★ %.1f",mod.rating);
+        return mod.rating<0?Deep.t("暂无评分"):String.format(Locale.ROOT,"★ %.1f",mod.rating);
     }
     String stamp(OfficialMods.Entry mod){
-        return mod.updated<0?"更新日期未知":"约 "+date.format(new Date(mod.updated));
+        return mod.updated<0?Deep.t("更新日期未知"):Deep.t("约 ")+date.format(new Date(mod.updated));
     }
     String label(){
-        return ModInfo.ORDER[order]+"   ·   "+(range==CUSTOM?
-            date.format(new Date(start))+" 至 "+date.format(new Date(end)):RANGES[range])+
-            (score!=0?"   ·   "+ModInfo.SCORES[score]:"")+(version!=0||history!=0||!author.isEmpty()?"   ·   已筛选":"");
+        return Deep.t(ModInfo.ORDER[order])+"   ·   "+(range==CUSTOM?
+            date.format(new Date(start))+Deep.t(" 至 ")+date.format(new Date(end)):Deep.t(RANGES[range]))+
+            (score!=0?"   ·   "+Deep.t(ModInfo.SCORES[score]):"")+(version!=0||history!=0||!author.isEmpty()?Deep.t("   ·   已筛选"):"");
     }
     private static Calendar day(long time){
         Calendar c=Calendar.getInstance();
@@ -60,6 +60,8 @@ final class ModFilters {
         });
     }
     private Spinner spinner(LinearLayout layout,String[] choices,int selected){
+        choices=choices.clone();
+        for(int i=0;i<choices.length;i++)choices[i]=Deep.t(choices[i]);
         Spinner s=new Spinner(layout.getContext(),Spinner.MODE_DIALOG);
         ArrayAdapter<String> a=new ArrayAdapter<>(layout.getContext(),android.R.layout.simple_spinner_item,choices);
         a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
@@ -82,12 +84,12 @@ final class ModFilters {
         form.setPadding(pad,pad/2,pad,pad/2);
         LinearLayout top=new LinearLayout(game);form.addView(top);
         Spinner ranges=spinner(top,RANGES,range);
-        ranges.setPrompt("更新日期");
-        Spinner scores=spinner(top,ModInfo.SCORES,score);scores.setPrompt("评分");
+        ranges.setPrompt(Deep.t("更新日期"));
+        Spinner scores=spinner(top,ModInfo.SCORES,score);scores.setPrompt(Deep.t("评分"));
         LinearLayout extra=new LinearLayout(game);form.addView(extra);
-        Spinner local=spinner(extra,ModInfo.LOCAL,history);local.setPrompt("下载与导入记录");
-        Spinner versions=spinner(extra,ModInfo.VERSIONS,version);versions.setPrompt("适用游戏版本");
-        EditText name=new EditText(game);name.setText(author);name.setSingleLine();name.setHint("作者关键词");
+        Spinner local=spinner(extra,ModInfo.LOCAL,history);local.setPrompt(Deep.t("下载与导入记录"));
+        Spinner versions=spinner(extra,ModInfo.VERSIONS,version);versions.setPrompt(Deep.t("适用游戏版本"));
+        EditText name=new EditText(game);name.setText(author);name.setSingleLine();name.setHint(Deep.t("作者关键词"));
         name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(64)});
         form.addView(name,new LinearLayout.LayoutParams(-1,-2));
         Calendar c=day(System.currentTimeMillis());
@@ -97,25 +99,25 @@ final class ModFilters {
         LinearLayout pair=new LinearLayout(game);form.addView(pair);
         for(int i=0;i<2;i++){
             final int n=i;
-            if(i>0){TextView to=new TextView(game);to.setText(" 至 ");pair.addView(to);}
+            if(i>0){TextView to=new TextView(game);to.setText(Deep.t(" 至 "));pair.addView(to);}
             Button b=new Button(game);b.setText(date.format(new Date(dates[n])));
-            b.setContentDescription(n==0?"开始日期":"结束日期");
+            b.setContentDescription(n==0?Deep.t("开始日期"):Deep.t("结束日期"));
             b.setOnClickListener(v->choose(game,b,dates,n,ranges));
             pair.addView(b,new LinearLayout.LayoutParams(0,-2,1));
         }
         TextView note=new TextView(game);
-        note.setText("点日期可选择起止两天，目录按官网相对更新时间估算。条件可组合，作用于已载入结果。官网目录未提供总下载量，本机只统计下载并校验成功的次数。");
+        note.setText(Deep.t("点日期可选择起止两天，目录按官网相对更新时间估算。条件可组合，作用于已载入结果。官网目录未提供总下载量，本机只统计下载并校验成功的次数。"));
         form.addView(note);
         ScrollView scroll=new ScrollView(game);scroll.addView(form);
-        AlertDialog dialog=new AlertDialog.Builder(game).setTitle("筛选模组").setView(scroll)
-            .setNegativeButton("取消",null)
-            .setNeutralButton("重置",(d,n)->{range=score=history=version=0;author="";start=end=0;update.run();})
-            .setPositiveButton("应用",null).create();
+        AlertDialog dialog=new AlertDialog.Builder(game).setTitle(Deep.t("筛选模组")).setView(scroll)
+            .setNegativeButton(Deep.t("取消"),null)
+            .setNeutralButton(Deep.t("重置"),(d,n)->{range=score=history=version=0;author="";start=end=0;update.run();})
+            .setPositiveButton(Deep.t("应用"),null).create();
         dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             if(ranges.getSelectedItemPosition()==CUSTOM&&dates[0]>dates[1]){
-                note.setText("开始日期不能晚于结束日期，请重新选择。");return;
+                note.setText(Deep.t("开始日期不能晚于结束日期，请重新选择。"));return;
             }
             range=ranges.getSelectedItemPosition();
             score=scores.getSelectedItemPosition();history=local.getSelectedItemPosition();
