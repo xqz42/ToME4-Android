@@ -25,6 +25,7 @@ public final class Reports extends Application {
     }
     public void onCreate(){
         super.onCreate();
+        Deep.init(this);
         ProfileLink.initialize(this);
         Thread.UncaughtExceptionHandler prior=Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread,e)->{

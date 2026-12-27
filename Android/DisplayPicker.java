@@ -50,9 +50,9 @@ final class DisplayPicker extends Dialog {
         body.setBackground(tile(BG,LINE,16));
         LinearLayout top=stack(true);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(label("分辨率与显示",21,GOLD,true),weight());
+        top.addView(label(Deep.t("分辨率与显示"),21,GOLD,true),weight());
         DisplayPlan device=fit.standard;
-        String profile=device.tablet?"平板":"手机";
+        String profile=device.tablet?Deep.t("平板"):Deep.t("手机");
         top.addView(label(profile+"  ·  "+device.nativeWidth+" × "+device.nativeHeight,14,MUTED,false));
         body.addView(top);
         scroll=new ScrollView(a);
@@ -61,33 +61,34 @@ final class DisplayPicker extends Dialog {
         content=stack(false);
         scroll.addView(content);
         body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        TextView intro=label(startup?"先调屏幕边缘，再选清晰度和游戏文字大小。":"保存后完全退出游戏，重新打开生效。",14,MUTED,false);
+        TextView intro=label(startup?Deep.t("先调屏幕边缘，再选清晰度和游戏文字大小。"):Deep.t("保存后完全退出游戏，重新打开生效。"),14,MUTED,false);
         intro.setPadding(0,dp(3),0,dp(8));
         content.addView(intro);
         area=action("",false);
         area.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
         area.setTextColor(TEAL);
-        area.setOnClickListener(v->new AreaEditor().open());
         content.addView(area,-1,-2);
+        AreaEditor editor=new AreaEditor();
+        editor.attach(content);
         columns=stack(true);
         content.addView(columns);
         LinearLayout left=stack(false),right=stack(false);
         columns.addView(left);columns.addView(right);
-        TextView caption=label("游戏分辨率",16,INK,true);
+        TextView caption=label(Deep.t("游戏分辨率"),16,INK,true);
         caption.setMinHeight(dp(32));caption.setGravity(Gravity.CENTER_VERTICAL);
         left.addView(caption);
         presets=stack(false);
         left.addView(presets);
-        TextView tip=label("分辨率越高，画面越清晰。降低分辨率可减轻渲染负担。",13,MUTED,false);
+        TextView tip=label(Deep.t("分辨率越高，画面越清晰。降低分辨率可减轻渲染负担。"),13,MUTED,false);
         tip.setPadding(0,dp(3),0,dp(5));left.addView(tip);
         LinearLayout heading=stack(true);heading.setGravity(Gravity.CENTER_VERTICAL);
-        heading.addView(label("游戏 UI 大小",16,INK,true),weight());
+        heading.addView(label(Deep.t("游戏 UI 大小"),16,INK,true),weight());
         value=label("",18,TEAL,true);
         heading.addView(value);
         heading.setMinimumHeight(dp(32));
         right.addView(heading);
         scale=new SeekBar(a);
-        scale.setContentDescription("游戏 UI 大小");
+        scale.setContentDescription(Deep.t("游戏 UI 大小"));
         scale.setProgressTintList(ColorStateList.valueOf(TEAL));
         scale.setThumbTintList(ColorStateList.valueOf(TEAL));
         scale.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
@@ -104,35 +105,35 @@ final class DisplayPicker extends Dialog {
         restore.setMinHeight(dp(36));restore.setFocusable(true);
         restore.setOnClickListener(v->{zoom=DisplayPlan.AUTO;changed=true;refresh();});
         right.addView(restore);
-        example=label("背包   技能   任务日志",16,INK,true);
+        example=label(Deep.t("背包   技能   任务日志"),16,INK,true);
         example.setGravity(Gravity.CENTER);example.setMinHeight(dp(58));
         example.setPadding(dp(4),dp(8),dp(4),dp(8));
         example.setBackground(tile(PANEL,LINE,9));right.addView(example);
         range=label("",13,MUTED,false);range.setPadding(0,dp(6),0,dp(4));right.addView(range);
         options=stack(true);
-        ask=check("每次启动时询问",fit.prefs.getBoolean(ScreenFit.ASK,false));
-        safe=check("安全渲染（重启生效）",a.getSharedPreferences("ui",0).getBoolean("safe",false));
+        ask=check(Deep.t("每次启动时询问"),fit.prefs.getBoolean(ScreenFit.ASK,false));
+        safe=check(Deep.t("安全渲染（重启生效）"),a.getSharedPreferences("ui",0).getBoolean("safe",false));
         options.addView(ask);
         if(!startup)options.addView(safe);
         content.addView(options);
         actions=stack(true);
         actions.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
         body.addView(actions);
-        TextView reset=action("自动推荐",false);
-        reset.setOnClickListener(v->{width=height=ScreenArea.AUTO;mode=zoom=DisplayPlan.AUTO;changed=true;rebuild();});
+        TextView reset=action(Deep.t("自动推荐"),false);
+        reset.setOnClickListener(v->{width=height=ScreenArea.AUTO;mode=zoom=DisplayPlan.AUTO;changed=true;editor.select(width,height);rebuild();});
         actions.addView(reset);
         if(startup){
-            TextView account=action("游戏联机 · "+ProfileLink.label(ProfileLink.mode(a)),false);
-            account.setOnClickListener(v->ProfileLink.show(a,()->account.setText("游戏联机 · "+ProfileLink.label(ProfileLink.mode(a)))));
+            TextView account=action(Deep.t("游戏联机 · ")+ProfileLink.label(ProfileLink.mode(a)),false);
+            account.setOnClickListener(v->ProfileLink.show(a,()->account.setText(Deep.t("游戏联机 · ")+ProfileLink.label(ProfileLink.mode(a)))));
             actions.addView(account);
         }
         actions.addView(new View(a),new LinearLayout.LayoutParams(0,1,1));
         if(!startup){
-            TextView cancel=action("取消",false);
+            TextView cancel=action(Deep.t("取消"),false);
             cancel.setOnClickListener(v->dismiss());
             actions.addView(cancel);
         }
-        TextView ok=action(startup?"进入游戏":"保存设置",true);
+        TextView ok=action(startup?Deep.t("进入游戏"):Deep.t("保存设置"),true);
         ok.setOnClickListener(v->{
             if(!isShowing())return;
             v.setEnabled(false);
@@ -141,23 +142,24 @@ final class DisplayPicker extends Dialog {
         });
         LinearLayout.LayoutParams finalButton=new LinearLayout.LayoutParams(-2,-2);
         finalButton.leftMargin=dp(10);actions.addView(ok,finalButton);
+        editor.accept=ok;editor.select(width,height);
         setContentView(body);
         rebuild();
     }
     private DisplayPlan plan(int quality){return fit.plan(quality,width,height);}
     private void rebuild(){
         ScreenArea.Frame frame=fit.area.frame(width,height);
-        String name=width==ScreenArea.AUTO?"自动避让":width==ScreenArea.FULL?"铺满屏幕":"自定义";
-        area.setText("显示范围    "+name+"   "+frame.size()+"     ·   调整宽高  ›");
-        area.setContentDescription("调整显示宽高");
+        String name=width==ScreenArea.AUTO?Deep.t("自动避让"):width==ScreenArea.FULL?Deep.t("铺满屏幕"):Deep.t("自定义");
+        area.setText(Deep.t("显示范围    ")+name+"   "+frame.size()+Deep.t("     ·   调整宽高"));
+        area.setContentDescription(Deep.t("调整显示宽高"));
         presets.removeAllViews();sizes.clear();
         DisplayPlan device=plan(DisplayPlan.AUTO);
         for(int edge:device.choices){
             int option=edge==device.choices[0]?DisplayPlan.NATIVE:edge;
             DisplayPlan p=plan(option);
-            String suffix=(option==DisplayPlan.NATIVE?"原生":"");
-            if(edge==device.edge)suffix+=suffix.isEmpty()?"推荐":" · 推荐";
-            else if(edge==device.choices[device.choices.length-1]&&option!=DisplayPlan.NATIVE)suffix="省电";
+            String suffix=(option==DisplayPlan.NATIVE?Deep.t("原生"):"");
+            if(edge==device.edge)suffix+=suffix.isEmpty()?Deep.t("推荐"):Deep.t(" · 推荐");
+            else if(edge==device.choices[device.choices.length-1]&&option!=DisplayPlan.NATIVE)suffix=Deep.t("省电");
             TextView row=label(p.resolution()+(suffix.isEmpty()?"":"   "+suffix),15,INK,false);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(13),dp(4),dp(8),dp(4));
@@ -176,58 +178,24 @@ final class DisplayPicker extends Dialog {
     /** Draft only. The parent dialog commits all display choices together. */
     private final class AreaEditor {
         final ScreenArea bounds=fit.area;
-        final Dialog dialog=new Dialog(owner,android.R.style.Theme_Material_Dialog_NoActionBar);
-        final TextView result=label("",15,TEAL,true),accept=action("确定",true);
-        final TextView auto=action("自动避让",false),full=action("铺满屏幕",false);
+        TextView accept;
+        final TextView result=label("",15,TEAL,true);
+        final TextView auto=action(Deep.t("自动避让"),false),full=action(Deep.t("铺满屏幕"),false);
         final EditText[] values=new EditText[2];
         final SeekBar[] bars=new SeekBar[2];
         int selection=width;
         boolean updating;
-        void open(){
-            LinearLayout box=stack(false);
-            box.setPadding(dp(18),dp(14),dp(18),dp(10));
-            box.setBackground(tile(BG,LINE,16));
-            box.addView(label("调整显示宽高",19,GOLD,true));
-            LinearLayout inputs=stack(false);
-            ScrollView scroll=new ScrollView(owner);
-            scroll.addView(inputs);
-            box.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-            TextView intro=label("游戏画面与触控按键一起居中。缩小宽高可以避开圆角，输入奇数会向下取偶。",14,MUTED,false);
+        void attach(LinearLayout inputs){
+            TextView intro=label(Deep.t("游戏画面与触控按键一起居中。缩小宽高可以避开圆角，输入奇数会向下取偶。"),14,MUTED,false);
             intro.setPadding(0,dp(6),0,dp(8));inputs.addView(intro);
-            axis(inputs,0,"宽度",bounds.minWidth,bounds.maxWidth);
-            axis(inputs,1,"高度",bounds.minHeight,bounds.maxHeight);
+            axis(inputs,0,Deep.t("宽度"),bounds.minWidth,bounds.maxWidth);
+            axis(inputs,1,Deep.t("高度"),bounds.minHeight,bounds.maxHeight);
             result.setPadding(0,dp(4),0,dp(10));
             inputs.addView(result);
             LinearLayout choices=stack(true);
             choices.addView(auto,weight());choices.addView(full,weight());inputs.addView(choices);
             auto.setOnClickListener(v->select(ScreenArea.AUTO,ScreenArea.AUTO));
             full.setOnClickListener(v->select(ScreenArea.FULL,ScreenArea.FULL));
-            LinearLayout row=stack(true);
-            row.setPadding(0,dp(8),0,0);
-            TextView cancel=action("取消",false);
-            cancel.setOnClickListener(v->dialog.dismiss());
-            row.addView(cancel);row.addView(new View(owner),new LinearLayout.LayoutParams(0,1,1));
-            row.addView(accept);box.addView(row);
-            select(width,height);
-            accept.setOnClickListener(v->{
-                int w=selection<=0?selection:bounds.width(read(0));
-                int h=selection<=0?selection:bounds.height(read(1));
-                if(w!=width||h!=height){
-                    width=w;height=h;
-                    mode=w>0?DisplayPlan.NATIVE:DisplayPlan.AUTO;
-                    zoom=DisplayPlan.AUTO;changed=true;rebuild();
-                }
-                dialog.dismiss();
-            });
-            dialog.setOwnerActivity(owner);
-            dialog.setContentView(box);
-            Window win=dialog.getWindow();
-            win.setBackgroundDrawableResource(android.R.color.transparent);
-            win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|
-                    WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-            dialog.show();
-            View host=owner.getWindow().getDecorView();
-            win.setLayout(Math.min(dp(542),host.getWidth()*94/100),Math.min(dp(356),host.getHeight()*94/100));
         }
         int read(int index){
             try{return Integer.parseInt(values[index].getText().toString());}
@@ -238,13 +206,13 @@ final class DisplayPicker extends Dialog {
             row.addView(label(title,15,INK,true));
             SeekBar bar=bars[index]=new SeekBar(owner);
             bar.setMax((max-min)/2);bar.setEnabled(max>min);
-            bar.setContentDescription(title+"滑块");
+            bar.setContentDescription(title+Deep.t("滑块"));
             bar.setThumbTintList(ColorStateList.valueOf(TEAL));
             bar.setProgressTintList(ColorStateList.valueOf(TEAL));
             row.addView(bar,new LinearLayout.LayoutParams(0,dp(48),1));
             EditText field=values[index]=new EditText(owner);
             field.setTextColor(INK);field.setTextSize(16);
-            field.setContentDescription("显示"+title);
+            field.setContentDescription(Deep.t("显示")+title);
             field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
             field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});
             field.setSingleLine(true);field.setSelectAllOnFocus(true);
@@ -284,14 +252,20 @@ final class DisplayPicker extends Dialog {
             boolean valid=w>=bounds.minWidth&&w<=bounds.maxWidth+1&&h>=bounds.minHeight&&h<=bounds.maxHeight+1;
             accept.setEnabled(valid);accept.setAlpha(valid?1:.45f);
             if(!valid){
-                result.setText("宽度 "+bounds.minWidth+"–"+bounds.maxWidth+"，高度 "+bounds.minHeight+"–"+bounds.maxHeight+" px");
+                result.setText(Deep.t("宽度 ")+bounds.minWidth+"–"+bounds.maxWidth+Deep.t("，高度 ")+bounds.minHeight+"–"+bounds.maxHeight+" px");
                 return;
+            }
+            if(selection<=0)w=h=selection;
+            else {w=bounds.width(w);h=bounds.height(h);}
+            if(w!=width||h!=height){
+                width=w;height=h;mode=w>0?DisplayPlan.NATIVE:DisplayPlan.AUTO;
+                zoom=DisplayPlan.AUTO;changed=true;rebuild();
             }
             ScreenArea.Frame f=bounds.frame(w,h);
             bars[0].setProgress((f.width-bounds.minWidth)/2);
             bars[1].setProgress((f.height-bounds.minHeight)/2);
-            result.setText("实际 "+f.size()+"   ·   左右留边 "+f.left+" / "+(bounds.windowWidth-f.width-f.left)
-                    +"   上下 "+f.top+" / "+(bounds.windowHeight-f.height-f.top)+" px");
+            result.setText(Deep.t("实际 ")+f.size()+Deep.t("   ·   左右留边 ")+f.left+" / "+(bounds.windowWidth-f.width-f.left)
+                    +Deep.t("   上下 ")+f.top+" / "+(bounds.windowHeight-f.height-f.top)+" px");
         }
     }
     private void refresh(){
@@ -307,8 +281,8 @@ final class DisplayPicker extends Dialog {
         scale.setMax(p.limit-p.minimum);scale.setEnabled(p.limit>p.minimum);
         scale.setProgress(z-p.minimum);
         value.setText(z+"%");
-        restore.setText("推荐 "+p.recommended+"%"+(zoom==0||z==p.recommended?"  ·  已采用":"  ·  点此采用"));
-        range.setText("可见区域约 "+p.viewport(zoom)+"   ·   文字大小示意");
+        restore.setText(Deep.t("推荐 ")+p.recommended+"%"+(zoom==0||z==p.recommended?Deep.t("  ·  已采用"):Deep.t("  ·  点此采用")));
+        range.setText(Deep.t("可见区域约 ")+p.viewport(zoom)+Deep.t("   ·   文字大小示意"));
         // Sample the on-screen size, including the compositor's buffer enlargement.
         example.setTextSize(TypedValue.COMPLEX_UNIT_PX,17f*z/100*p.nativeHeight/p.height);
         busy=false;

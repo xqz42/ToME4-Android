@@ -36,7 +36,7 @@ public final class Start extends Activity {
         title.setText("Tales of Maj’Eyal"); title.setTextSize(34);
         title.setTextColor(0xffebc988); panel.addView(title);
         status=new TextView(this); status.setPadding(0,32,0,18);
-        status.setText("正在检查游戏资源…"); status.setTextSize(17);
+        status.setText(new MenuLanguage(this).text("正在检查游戏资源…")); status.setTextSize(17);
         panel.addView(status);
         progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         panel.addView(progress,getResources().getDisplayMetrics().widthPixels/2,18);
@@ -56,7 +56,7 @@ public final class Start extends Activity {
             android.net.Uri tree=Exports.tree(this);
             boolean ok=false;
             if(tree!=null)try{Exports.verifyTree(this,tree);ok=true;}
-            catch(Exception missing){Log.w("ToME-Folders","上次选择的目录已不可用",missing);}
+            catch(Exception missing){Log.w("ToME-Folders",Deep.t("上次选择的目录已不可用"),missing);}
             final boolean repair=!ok&&(first||prefs.contains("rootTree"));
             runOnUiThread(()->{
                 if(isFinishing()||isDestroyed())return;
@@ -77,7 +77,7 @@ public final class Start extends Activity {
         if(code==PackAccess.PICK&&!preparing){
             if(result==RESULT_OK&&data!=null&&data.getData()!=null){
                 preparing=true;
-                status.setText("正在校验资源包…");
+                status.setText(Deep.t("正在校验资源包…"));
                 new Thread(()->start(data.getData()),"ImportResources").start();
             }else if(requested!=null)askResources(requested,"");
             else begin();
@@ -87,11 +87,11 @@ public final class Start extends Activity {
         if(preparing||isFinishing()||isDestroyed())return;
         preparing=true;
         if(ContentStore.interrupted(this)){
-            new android.app.AlertDialog.Builder(this).setTitle("上次运行未正常退出")
-                .setMessage("上次加载了外部模组。可以先停用它们再启动，之后在系统设置中逐个启用。存档、DLC 和内置模组会保留。")
+            new android.app.AlertDialog.Builder(this).setTitle(Deep.t("上次运行未正常退出"))
+                .setMessage(Deep.t("上次加载了外部模组。可以先停用它们再启动，之后在系统设置中逐个启用。存档、DLC 和内置模组会保留。"))
                 .setCancelable(false)
-                .setNegativeButton("照常启动",(d,i)->prepare())
-                .setPositiveButton("停用外部模组",(d,i)->{ContentStore.disableAll(this);prepare();}).show();
+                .setNegativeButton(Deep.t("照常启动"),(d,i)->prepare())
+                .setPositiveButton(Deep.t("停用外部模组"),(d,i)->{ContentStore.disableAll(this);prepare();}).show();
         }else prepare();
     }
     void prepare(){
@@ -103,16 +103,17 @@ public final class Start extends Activity {
             requested=pack;
             preparing=false;
             progress.setProgress(0);
-            status.setText("等待导入游戏资源");
-            String help="请选择官方完整源码 t-engine4-src-1.7.6.tar.bz2，无需解压。也支持兼容资源 ZIP。请勿选择 GitHub 的 Source code 文件。\n\n"+pack.name+"\n\n请预留至少 1 GB 内部空间。";
+            MenuLanguage lang=new MenuLanguage(this);
+            status.setText(lang.text("等待导入游戏资源"));
+            String help=!lang.chinese()?lang.text("纯净版导入"):"请选择官方完整源码 t-engine4-src-1.7.6.tar.bz2，无需解压。也支持兼容资源 ZIP。请勿选择 GitHub 的 Source code 文件。\n\n"+pack.name+"\n\n请预留至少 1 GB 内部空间。";
             resourceDialog=new android.app.AlertDialog.Builder(this)
-                .setTitle("导入游戏资源").setMessage(why.isEmpty()?help:why+"\n\n"+help)
-                .setPositiveButton("选择源码包或 ZIP",(d,i)->{
+                .setTitle(lang.text("导入游戏资源")).setMessage(why.isEmpty()?help:why+"\n\n"+help)
+                .setPositiveButton(lang.text("选择源码包或 ZIP"),(d,i)->{
                     try{PackAccess.pick(this);}
-                    catch(android.content.ActivityNotFoundException missing){askResources(pack,"未找到系统文件选择器，请使用 tome4 目录。");}
+                    catch(android.content.ActivityNotFoundException missing){askResources(pack,lang.text("未找到系统文件选择器，请使用 tome4 目录。"));}
                 })
-                .setNeutralButton("重新检查",(d,i)->{status.setText("正在检查游戏资源…");begin();})
-                .setNegativeButton("退出",(d,i)->finish()).setOnCancelListener(d->finish()).show();
+                .setNeutralButton(lang.text("重新检查"),(d,i)->{status.setText(lang.text("正在检查游戏资源…"));begin();})
+                .setNegativeButton(lang.text("退出"),(d,i)->finish()).setOnCancelListener(d->finish()).show();
         });
     }
     @Override protected void onDestroy(){
@@ -135,7 +136,7 @@ public final class Start extends Activity {
         File supplied=store.sources.get(path);
         if(supplied!=null){
             if(matches(supplied,size,hash))return supplied;
-            throw new IOException("导入的模组或 DLC 已变化，请核对 "+path);
+            throw new IOException(Deep.t("导入的模组或 DLC 已变化，请核对 ")+path);
         }
         File from=new File(pack.folder,path);
         if(matches(from,size,hash))return from;
@@ -159,10 +160,10 @@ public final class Start extends Activity {
         pack.install(stream,pct->{
             if(previous[0]!=pct){
                 previous[0]=pct;
-                reportProgress("正在导入并校验游戏资源",pct);
+                reportProgress(Deep.t("正在导入并校验游戏资源"),pct);
             }
         });
-        Log.i("ToME-Pack","已校验独立资源包 "+pack.name);
+        Log.i("ToME-Pack",Deep.t("已校验独立资源包 ")+pack.name);
     }
     private synchronized File prepareFiles(Uri selected)throws Exception{
         File root=new File(getFilesDir(),"versions");
@@ -172,7 +173,7 @@ public final class Start extends Activity {
             DlcPack.clear(new File(pack.root,".incoming"));
             if(selected!=null){
                 try(InputStream in=PackAccess.selected(this,selected)){unpack(pack,in);}
-                catch(Exception invalid){askResources(pack,"导入失败。"+invalid.getMessage());return null;}
+                catch(Exception invalid){askResources(pack,Deep.t("导入失败。")+invalid.getMessage());return null;}
             }
             try{return install(root,getApplicationInfo().sourceDir,this,pack);}
             catch(GamePack.Missing missing){
@@ -181,11 +182,11 @@ public final class Start extends Activity {
                     try(InputStream in=PackAccess.automatic(this,pack)){
                         if(in==null){askResources(pack,"");return null;}
                         unpack(pack,in);
-                    }catch(Exception invalid){askResources(pack,"自动导入失败。"+invalid.getMessage());return null;}
+                    }catch(Exception invalid){askResources(pack,Deep.t("自动导入失败。")+invalid.getMessage());return null;}
                     try{return install(root,getApplicationInfo().sourceDir,this,pack);}
                     catch(GamePack.Missing stillMissing){ContentStore.finished(this);}
                 }
-                throw new IOException("资源清单与实际安装内容不匹配");
+                throw new IOException(Deep.t("资源清单与实际安装内容不匹配"));
             }
         }
     }
@@ -225,10 +226,10 @@ public final class Start extends Activity {
                 }
                 done+=size;
                 int pct=(int)(done*100/total);
-                if(pct!=prev){prev=pct;owner.reportProgress("正在核对游戏资源",pct);}
+                if(pct!=prev){prev=pct;owner.reportProgress(Deep.t("正在核对游戏资源"),pct);}
             }
             if(ready){
-                Log.i("ToME-Pack","已复用现有游戏目录 "+id);
+                Log.i("ToME-Pack",Deep.t("已复用现有游戏目录 ")+id);
                 return dst;
             }
             // Never open a stale link for writing, even after an interrupted install.
@@ -237,32 +238,32 @@ public final class Start extends Activity {
             for(String row:rows){
                 String[] f=row.split("\t");
                 File file=new File(tmp,f[2]);
-                if(!file.getCanonicalPath().startsWith(tmp.getCanonicalPath()+"/"))throw new IOException("非法路径");
+                if(!file.getCanonicalPath().startsWith(tmp.getCanonicalPath()+"/"))throw new IOException(Deep.t("非法路径"));
                 DlcPack.mkdir(file.getParentFile());
                 long length=Long.parseLong(f[1]);
                 File checked=verified.get(f[2]);
                 if(checked!=null&&ContentStore.linkVerified(checked,file))continue;
-                if(tmp.getUsableSpace()<length+GamePack.RESERVE)throw new IOException("内部存储空间不足，请清理后重试");
-                if(checked==null)throw new IOException("资源来源缺失");
+                if(tmp.getUsableSpace()<length+GamePack.RESERVE)throw new IOException(Deep.t("内部存储空间不足，请清理后重试"));
+                if(checked==null)throw new IOException(Deep.t("资源来源缺失"));
                 try(InputStream in=new FileInputStream(checked);
                     FileOutputStream sink=new FileOutputStream(file)){
                     for(int n;(n=in.read(buf))>0;){sink.write(buf,0,n);digest.update(buf,0,n);}
                 }
-                if(file.length()!=length||!hex(digest.digest()).equals(f[0]))throw new IOException("校验失败 "+f[2]);
+                if(file.length()!=length||!hex(digest.digest()).equals(f[0]))throw new IOException(Deep.t("校验失败 ")+f[2]);
             }
             File previous=new File(root,id+".old."+System.currentTimeMillis());
-            if(dst.exists()&&!dst.renameTo(previous))throw new IOException("无法备份");
+            if(dst.exists()&&!dst.renameTo(previous))throw new IOException(Deep.t("无法备份"));
             if(!tmp.renameTo(dst)){
-                if(previous.exists()&&!previous.renameTo(dst))throw new IOException("启用失败，保留旧资源于 "+previous);
-                throw new IOException("无法启用新版本");
+                if(previous.exists()&&!previous.renameTo(dst))throw new IOException(Deep.t("启用失败，保留旧资源于 ")+previous);
+                throw new IOException(Deep.t("无法启用新版本"));
             }
-            Log.i("ToME-Pack","已启用已校验游戏目录 "+id);
+            Log.i("ToME-Pack",Deep.t("已启用已校验游戏目录 ")+id);
             return dst;
         }
     }
     void seed(String name,String value) throws IOException {
         File dir=new File(Vault.home(this),Vault.TREE+"/settings");
-        if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("无法创建设置目录");
+        if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException(Deep.t("无法创建设置目录"));
         File f=new File(dir,name+".cfg");
         if(f.createNewFile()){
             try(FileOutputStream out=new FileOutputStream(f)){out.write((name+" = "+value+"\n").getBytes(StandardCharsets.UTF_8));}
@@ -273,7 +274,7 @@ public final class Start extends Activity {
             try{Exports.prepare(this);}
             catch(Exception e){
                 Reports.error(this,e);
-                runOnUiThread(()->Toast.makeText(this,"请检查内部存储/tome4、mod、dlc 或在系统设置中重新授权",Toast.LENGTH_LONG).show());
+                runOnUiThread(()->Toast.makeText(this,Deep.t("请检查内部存储/tome4、mod、dlc 或在系统设置中重新授权"),Toast.LENGTH_LONG).show());
             }
 
             File data=prepareFiles(selected);
@@ -285,15 +286,15 @@ public final class Start extends Activity {
             if(!content.warnings.isEmpty()){
                 runOnUiThread(()->{
                     if(isFinishing()||isDestroyed())return;
-                    new android.app.AlertDialog.Builder(this).setTitle("附加内容未完整加载")
+                    new android.app.AlertDialog.Builder(this).setTitle(Deep.t("附加内容未完整加载"))
                         .setMessage(android.text.TextUtils.join("\n",content.warnings))
-                        .setCancelable(false).setPositiveButton("继续",(d,i)->display(data)).show();
+                        .setCancelable(false).setPositiveButton(Deep.t("继续"),(d,i)->display(data)).show();
                 });
             }else display(data);
         }catch(Exception e){
             Reports.error(this,e);Log.e("Te4Mobile","Install",e);
             runOnUiThread(()->{
-                status.setText("安装失败，点此重试\n"+e);
+                status.setText(Deep.t("安装失败，点此重试\n")+e);
                 status.setOnClickListener(v->{v.setOnClickListener(null);preparing=false;begin();});
             });
         }
@@ -307,7 +308,7 @@ public final class Start extends Activity {
                 splash.setVisibility(android.view.View.INVISIBLE);
                 picker=new DisplayPicker(this,fit,true,(choice,unused)->{
                     splash.setVisibility(android.view.View.VISIBLE);
-                    status.setText("正在应用显示设置…");
+                    status.setText(Deep.t("正在应用显示设置…"));
                     new Thread(()->launch(data,fit,choice),"PrepareDisplay").start();
                 });
                 picker.show();
@@ -323,7 +324,7 @@ public final class Start extends Activity {
             Reports.error(this,e);
             runOnUiThread(()->{
                 if(isFinishing()||isDestroyed())return;
-                status.setText("显示设置保存失败，请检查存储空间后重试");
+                status.setText(Deep.t("显示设置保存失败，请检查存储空间后重试"));
                 status.setOnClickListener(v->{v.setOnClickListener(null);preparing=false;begin();});
             });
             return;
@@ -331,9 +332,10 @@ public final class Start extends Activity {
         runOnUiThread(()->{
             if(isFinishing()||isDestroyed())return;
             if(fit.prefs.getInt(INTRO_VERSION,-1)==version){enter(data);return;}
-            status.setText("显示设置已保存");
-            introduction=new android.app.AlertDialog.Builder(this).setTitle("游戏内下载 MOD · 触控指南")
-                .setMessage("纯净版不含游戏资源、DLC 和模组。请自行准备合法资源。\n\n"+
+            MenuLanguage lang=new MenuLanguage(this);
+            status.setText(lang.text("显示设置已保存"));
+            introduction=new android.app.AlertDialog.Builder(this).setTitle(lang.text("游戏内下载 MOD · 触控指南"))
+                .setMessage(!lang.chinese()?lang.text("首次提示"):"纯净版不含游戏资源、DLC 和模组。请自行准备合法资源。\n\n"+
                     "主菜单 → 插件 / Addons → 顶部官网链接 Te4.org Addons\n"+
                     "联网即可在游戏内搜索 MOD，无需登录。选中模组，点「下载并检查」→「确认导入」。保存退出并重启后，在「插件」里确认已启用。\n\n"+
                     "轻点右侧 ☰ 打开菜单，点右上角「关闭」回到游戏。\n\n"+
@@ -341,7 +343,7 @@ public final class Start extends Activity {
                     "界面定制　游戏中控件位置固定。点「自定义面板」后拖动控件或轻点修改。工具栏有「头像与等级」和「全部控件」，隐藏的按键也能找到。最后点「保存」。\n\n"+
                     "临时收起　点「隐藏」收起按键，在原处点「显示」找回。\n\n"+
                     "查看说明　☰ → 系统设置 → 第一项「用户手册」。点「目录」可跳到对应章节。")
-                .setCancelable(false).setPositiveButton("知道了，进入游戏",(d,i)->{
+                .setCancelable(false).setPositiveButton(lang.text("知道了，进入游戏"),(d,i)->{
                     fit.prefs.edit().putInt(INTRO_VERSION,version).apply();
                     enter(data);
                 }).create();
@@ -357,3 +359,4 @@ public final class Start extends Activity {
         finish();
     }
 }
+

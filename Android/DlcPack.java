@@ -14,7 +14,7 @@ final class DlcPack {
     private static final int BUFFER=256*1024;
 
     DlcPack(File root,byte[] base,byte[] catalog)throws IOException {
-        String text=new String(catalog,StandardCharsets.UTF_8);
+        String text=new String(catalog,StandardCharsets.UTF_8).replace("\r\n","\n");
         int end=text.indexOf('\n');
         String[] header=text.substring(0,end).split("\t");
         archive=header[0];length=Long.parseLong(header[1]);

@@ -37,7 +37,10 @@ final class ScreenArea {
         if(w==FULL&&h==FULL){
             w=maxWidth;h=maxHeight;
         }else if(w<=0||h<=0){
-            w=maxWidth-gap*2;h=maxHeight-gap*2;
+            // Automatic mode uses the complete immersive window. Physical
+            // cutouts are handled by the overlay for the individual controls
+            // that intersect them; they must not shrink the game viewport.
+            w=maxWidth;h=maxHeight;
         }
         w=width(w);h=height(h);
         return new Frame(originX+(maxWidth-w)/2,originY+(maxHeight-h)/2,w,h);

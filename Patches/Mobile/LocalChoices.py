@@ -60,6 +60,8 @@ def edits(path):
         yield old, ("if item.mobile_choice then config.settings.addons[item.for_module][item.short_name] = "
                     "not self:mobileEnabled(item) elseif " + old[3:]), 1
     elif path == COLUMNS:
+        yield ('self:setColumns(t.columns)', 'self.mobile_inventory=t.mobile_inventory; if self.mobile_inventory then self.mobile_hits={} end; self:setColumns(t.columns)', 1)
+        yield ('function _M:setColumns(columns, force)', "function _M:setColumns(columns, force) if self.mobile_inventory then for _,col in ipairs(columns) do if col.display_prop=='object' and col.direct_draw and type(col.width)=='table' and col.width[2]=='fixed' then col.width={math.max(col.width[1],self.row_height+10),'fixed'} end end end", 1)
         # On a touchscreen, motion and click can arrive in one frame. The PC
         # implementation updates self.sel during the NEXT draw. Pick the row
         # actually under the tap, including any partly scrolled first row.

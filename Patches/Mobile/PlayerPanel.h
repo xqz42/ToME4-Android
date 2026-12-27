@@ -5,6 +5,26 @@
 #define PANEL_W 512
 #define PANEL_H 2048
 static SDL_SpinLock panel_lock;
+/* Device-local HUD layout only. Coordinates are normalized to the game
+ * viewport so engine mouse zones keep using the same coordinate space. */
+static SDL_SpinLock hud_layout_lock;
+static int hud_layout[3][7]={
+    {1,100,1200,2200,90}, {1,100,180,180,100,0,0},{1,100,6700,1400,75,0,0}
+};
+JNIEXPORT void JNICALL Java_org_tome_mobilelab_Game_hudLayout(JNIEnv *env,jclass cls,
+    jint id,jint visible,jint size,jint x,jint y,jint alpha,jint width,jint height){
+    (void)env;(void)cls;if(id<0||id>=3)return;
+    int v[]={visible?1:0,SDL_clamp(size,50,200),SDL_clamp(x,0,10000),SDL_clamp(y,0,10000),SDL_clamp(alpha,10,100),SDL_clamp(width,0,100),SDL_clamp(height,0,100)};
+    SDL_AtomicLock(&hud_layout_lock);memcpy(hud_layout[id],v,sizeof v);SDL_AtomicUnlock(&hud_layout_lock);
+}
+static int hud_layout_query(lua_State *L){
+    int id=luaL_checkint(L,1);if(id<0||id>=3)return luaL_error(L,"invalid HUD layout");
+    int v[7];SDL_AtomicLock(&hud_layout_lock);memcpy(v,hud_layout[id],sizeof v);SDL_AtomicUnlock(&hud_layout_lock);
+    int mask=SDL_AtomicGet(&hud_hidden);
+    if(id==0&&(mask&128))v[0]=0;
+    if(id==1&&(mask&32))v[0]=0;
+    for(int i=0;i<7;i++)lua_pushinteger(L,v[i]);return 7;
+}
 // Layout is calculated once on the game thread for both Android paint and
 // the engine's mouse zones. Each box is in logical game coordinates.
 enum { PANEL_FIELDS=29, PANEL_SETTINGS=9 };
@@ -26,15 +46,23 @@ JNIEXPORT void JNICALL Java_org_tome_mobilelab_Game_playerWindow(JNIEnv *env,jcl
     }
     SDL_AtomicUnlock(&panel_lock);
 }
-static int panel_send(int w,int h,int gw,int gh,const void *bytes,
+static int corner_settings[6],corner_visible[2];
+static Uint32 corner_hash[2];
+JNIEXPORT void JNICALL Java_org_tome_mobilelab_Game_cornerLayout(JNIEnv *env,jclass cls,jint a,jint b,jint c,jint d,jint e,jint f){
+    int v[]={a,b,c,d,e,f};
+    SDL_AtomicLock(&panel_lock);
+    memcpy(corner_settings,v,sizeof v);
+    SDL_AtomicUnlock(&panel_lock);
+}
+static int panel_send(int channel,int w,int h,int gw,int gh,const void *bytes,
                       const jint *boxes,const char *text,size_t count){
     JNIEnv *env=SDL_AndroidGetJNIEnv();
     if(!env || (*env)->PushLocalFrame(env,8)<0)return 0;
     int ok=0;
-    jobject activity=SDL_AndroidGetActivity();
+    jobject activity=mobile_game_window(env);
     if(activity){
         jclass cls=(*env)->GetObjectClass(env,activity);
-        jmethodID publish=cls?(*env)->GetMethodID(env,cls,"publishPlayerWindow","(IIII[I[B[B)V"):NULL;
+        jmethodID publish=cls?(*env)->GetMethodID(env,cls,channel==1?"publishMinimap":channel==2?"publishToolbar":"publishPlayerWindow","(IIII[I[B[B)V"):NULL;
         if(publish){
             jbyteArray a=bytes?(*env)->NewByteArray(env,w*h*4):NULL;
             if(a)(*env)->SetByteArrayRegion(env,a,0,w*h*4,(const jbyte*)bytes);
@@ -56,7 +84,7 @@ static int panel_send(int w,int h,int gw,int gh,const void *bytes,
     return ok;
 }
 static void panel_hide(void){
-    if(panel_w)panel_send(0,0,0,0,NULL,NULL,NULL,0);
+    if(panel_w)panel_send(0,0,0,0,0,NULL,NULL,NULL,0);
     panel_w=panel_h=0;
 }
 static int panel_prepare(void){
@@ -95,7 +123,21 @@ static int panel_render(lua_State *L){
         for(int i=0;i<PANEL_SETTINGS;++i)lua_pushinteger(L,values[i]);
         return PANEL_SETTINGS;
     }
-    if(!lua_toboolean(L,1)){panel_hide();return 0;}
+    if(lua_type(L,1)==LUA_TSTRING && !strcmp(lua_tostring(L,1),"corners")){
+        int v[6];
+        SDL_AtomicLock(&panel_lock);
+        memcpy(v,corner_settings,sizeof v);
+        SDL_AtomicUnlock(&panel_lock);
+        for(int i=0;i<6;i++)lua_pushinteger(L,v[i]);
+        return 6;
+    }
+    int channel=luaL_optint(L,4,0);
+    if(channel<0||channel>2)return luaL_error(L,"invalid HUD channel");
+    if(!lua_toboolean(L,1)){
+        if(!channel)panel_hide();
+        else if(corner_visible[channel-1]&&panel_send(channel,0,0,0,0,NULL,NULL,NULL,0))corner_visible[channel-1]=0;
+        return 0;
+    }
     luaL_checktype(L,1,LUA_TFUNCTION);
     int gw=luaL_checkint(L,2),gh=luaL_checkint(L,3);
     if(gw<1||gh<1||gw>32768||gh>32768)return luaL_error(L,"invalid player window geometry");
@@ -173,9 +215,18 @@ static int panel_render(lua_State *L){
         hash=crc32(hash,(const unsigned char*)text,count);
         int visible=0;
         for(int i=3;i<w*h*4;i+=4)if(pixels[i]){visible=1;break;}
+        if(channel){
+            int i=channel-1;
+            hash=crc32(hash,(const unsigned char*)&gw,sizeof gw);
+            hash=crc32(hash,(const unsigned char*)&gh,sizeof gh);
+            ok=visible&&((corner_visible[i]&&corner_hash[i]==hash)||
+                panel_send(channel,w,h,gw,gh,pixels,boxes,text,count));
+            if(ok){corner_visible[i]=1;corner_hash[i]=hash;}
+        }else{
         ok=visible && ((panel_w==w&&panel_h==h&&panel_crc==hash&&panel_gw==gw&&panel_gh==gh)
-            ||panel_send(w,h,gw,gh,pixels,boxes,text,count));
+            ||panel_send(0,w,h,gw,gh,pixels,boxes,text,count));
         if(ok){panel_w=w;panel_h=h;panel_crc=hash;panel_gw=gw;panel_gh=gh;}
+        }
     }
     free(pixels);
     if(!ok)SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,"Player window unavailable, restoring game HUD (%dx%d)",w,h);

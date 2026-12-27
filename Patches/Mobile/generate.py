@@ -99,11 +99,64 @@ for archive, path, patch, digest in rules:
             # Preserve upstream line numbers in normal builds.
             prefix=" ".join(s.strip() for s in prefix.splitlines() if not s.strip().startswith("--")).rstrip()+" ; "
         out.append('{"%s", %d, %du, %s},'%(path,len(data),z.getinfo(path).CRC,json.dumps(prefix)))
-camera=(here/"Camera.lua").read_text(encoding="utf8")
+for pack,filename,sha,macro,changes in [
+ ("modules/tome-1.7.6.team","mod/dialogs/UseItemDialog.lua","aca7eb327e19a94ce8db13ffb3307731c0a7bb82db2d096d83c7b51d38dae23f","MOBILE_ITEM",[
+ ("if center_mouse then","if center_mouse and not (game.dialogs[#game.dialogs] and game.dialogs[#game.dialogs].mobile_inventory) then"),
+ ("local list = List.new{width=math.max(w, self.max) + 10","local touch=game.dialogs[#game.dialogs] and game.dialogs[#game.dialogs].mobile_inventory; local list = List.new{font=touch and {require('engine.FontPackage'):getFont('default'),math.max(14,math.min(28,math.floor(game.h/(#self.list+3))-7))} or nil,width=math.min(game.w-70,math.max(w, self.max) * (touch and 1.6 or 1) + 10)")]),
+ ("modules/tome-1.7.6.team","mod/dialogs/ShowEquipInven.lua","50e8103ba9bd0cece83f6021c0f4640eb66a20655b6dbee8f9d7325e35aa9af9","MOBILE_BAG",[
+ ("math.max(800, game.w * 0.8), math.max(600, game.h * 0.8)","game.w-36, game.h-54"),
+ ("self.c_main_set = Tab.new{","local tabfont={require('engine.FontPackage'):getFont('default'),math.max(20,math.min(26,math.floor(game.w/50)))}; self.c_main_set = Tab.new{font=tabfont,"),
+ ("self.c_off_set = Tab.new{","self.c_off_set = Tab.new{font=tabfont,"),
+ ("self.c_doll = EquipDoll.new{","self.mobile_inventory=true; self.c_doll = EquipDoll.new{scale=math.max(1,math.min(1.2,self.ih/710,self.iw/1220)),"),
+ ("self.c_inven = Inventory.new{",'''local doll=table.clone(self.c_doll.equipdoll,true)
+ self.c_doll.equipdoll=doll
+ if doll.doll_x and doll.doll_y and doll.doll_w and doll.doll_h then
+   doll.doll_x=doll.doll_x+math.floor(doll.doll_w*.15)
+   doll.doll_y=doll.doll_y+math.floor(doll.doll_h*.15)
+   doll.doll_w,doll.doll_h=math.floor(doll.doll_w*.7),math.floor(doll.doll_h*.7)
+ end
+ local rows,split=__mobileBagSizes()
+ local dh=math.floor(self.ih*.43*math.max(75,math.min(130,split))/100)
+ self.mobile_details=require("engine.ui.Textzone").new{width=self.iw-vsep.w-self.c_doll.w-12,height=dh,scrollbar=true,has_box=true,font=tabfont,text=""}
+ self.c_inven = Inventory.new{mobile_inventory=true,mobile_rows=rows,'''),
+ ("height=self.ih - 10, filter=filter","height=self.ih - dh - 22, filter=filter"),
+ ("{right=0, top=0, ui=self.c_inven},","{right=0, top=0, ui=self.c_inven}, {right=5,bottom=4,ui=self.mobile_details},"),
+ ("if item.last_display_x and item.object then",'''if item.object and self.mobile_details then
+   if self.mobile_object~=item.object then
+     self.mobile_object=item.object
+     self.mobile_details.text=tostring(item.object:getDesc({do_color=true}, self.equip_actor:getInven(item.object:wornInven()), nil, equip_actor))
+     self.mobile_details:generate()
+   end
+ elseif item.last_display_x and item.object then'''),
+ ("fct=function(item, sel, button, event) self:use(item, button, event) end","fct=function(item, button, event) self:use(item, button, event) end"),
+ ("function _M:use(item, button, event)",'''function _M:use(item, button, event)
+ if item and item.object and button=="left" then
+   self:select(item)
+   if self.mobile_pressed~=item.object then self.mobile_pressed=item.object return end
+   self.mobile_pressed=nil
+ end''')]),
+ ("engines/te4-1.7.6.teae","engine/ui/Inventory.lua","1a18800757605fab783777d9a65394b1cc26d9537c5f7b816cfb2b123ef1297d","MOBILE_ROWS",[
+ ("self.h = assert(t.height", "self.mobile_inventory=t.mobile_inventory; self.mobile_rows=t.mobile_rows; self.h = assert(t.height"),
+ ("height=36, tile_w=32, tile_h=32","height=self.mobile_inventory and 52 or 36, tile_w=self.mobile_inventory and 48 or 32, tile_h=self.mobile_inventory and 48 or 32"),
+ ('width={24,"fixed"}, display_prop="object"', 'width={mobileRow and mobileRow+8 or 24,"fixed"}, display_prop="object"'),
+ ("self.c_inven = ListColumns.new{","local mobileFont, mobileRow; if self.mobile_inventory then local face,pt=require('engine.FontPackage'):getFont('default');mobileFont=core.display.newFont(face,math.max(pt, math.min(24,math.ceil(pt*1.30))));mobileRow=math.max(math.ceil(42*math.min(145,math.max(85,self.mobile_rows or 100))/100),mobileFont:lineSkip()+6) end;self.c_inven = ListColumns.new{mobile_inventory=self.mobile_inventory,font=mobileFont,item_height=mobileRow,")])]:
+    with zipfile.ZipFile(root/pack) as bag:
+        raw=bag.read(filename)
+        assert hashlib.sha256(raw).hexdigest()==sha,filename
+        out.append('{"%s", %d, %du, ""},'%(filename,len(raw),bag.getinfo(filename).CRC))
+        edits=[]
+        for before,after in changes:
+            assert raw.count(before.encode())==1,before
+            edits.append((raw.index(before.encode()),len(before),after))
+        out.append('#define %s(SPLICE) '%macro+' '.join('SPLICE(%d,%d,%s)'%(at,n,json.dumps(rep)) for at,n,rep in sorted(edits,reverse=True)))
+camera=(here/"Camera.lua").read_text(encoding="utf8")+"\n"+(here/"Sheet.lua").read_text("utf8")
 camera+="\n"+(here/"SkillBar.lua").read_text("utf8")
 camera+="\n"+(here/"SaveQueue.lua").read_text("utf8")
 camera+="\n"+(here/"BumpMode.lua").read_text("utf8")
 camera+="\n"+(here/"DeveloperGame.lua").read_text("utf8")
+camera+="\n"+(here/"DepthCache.lua").read_text("utf8")
+camera+="\n"+(here/"Endless.lua").read_text("utf8")
+camera+="\n"+(here/"CombatText.lua").read_text("utf8")
 path="mod/class/Game.lua"
 with zipfile.ZipFile(root/"modules/tome-1.7.6.team") as z:
     player="mod/class/Player.lua"
@@ -120,7 +173,7 @@ with zipfile.ZipFile(root/"modules/tome-1.7.6.team") as z:
     if hashlib.sha256(base).hexdigest()!="e57a10350381d96f69130917f721069a4f61860d62c12864a14b8f416a135b3e":
         raise SystemExit("Review HUD layout and mouse zones for "+hud)
     out.append('{"%s", %d, %du, ""},'%(hud,len(base),z.getinfo(hud).CRC))
-    out.append('#define HUD_SUFFIX '+json.dumps("\n"+(here/"Hud.lua").read_text("utf8")))
+    out.append('#define HUD_SUFFIX '+json.dumps("\n"+(here/"Hud.lua").read_text("utf8")+"\n"+(here/"ActorTooltip.lua").read_text("utf8")))
     # Match the exact passive return. Do not intercept other blocked moves,
     # including roots, walls, friends, world encounters or insufficient energy.
     combat="mod/class/interface/Combat.lua"
@@ -143,8 +196,13 @@ with zipfile.ZipFile(root/"modules/tome-1.7.6.team") as z:
         raw=z.read(name)
         if raw.count(before)!=1:
             raise SystemExit("Ambiguous movement mode in "+name)
-        out.append('#define %s(SPLICE) SPLICE(%d,%d,%s)'%(
-            macro,raw.index(before),len(before),json.dumps(after.decode())))
+        edits=[(raw.index(before),len(before),after)]
+        if name==hud:
+            from BuffOpacity import spans
+            edits.extend(spans(raw))
+        out.append('#define %s(SPLICE) '%macro+' '.join(
+            'SPLICE(%d,%d,%s)'%(pos,old,json.dumps(new.decode()))
+            for pos,old,new in sorted(edits,reverse=True)))
     world="data/general/objects/world-artifacts.lua"
     raw=z.read(world)
     if hashlib.sha256(raw).hexdigest()!="4527278a2be405cdb1d273f8ef4dcda308763dd0ea27263a4e8efec1888aa3ce":

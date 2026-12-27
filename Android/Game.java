@@ -63,8 +63,11 @@ public final class Game extends SDLActivity {
     static native boolean camera(float fromX,float fromY,float toX,float toY,float scale,boolean center);
     static native boolean move(int scancode);
     static native int relayState();
+    static native int sheetRequest(int op,int row);
+    static native byte[] sheetRead(int ticket);
     static native int skillBar(int request);
     static native void skillLayout(int hidden,int low,int mid,int high);
+    static native void hudLayout(int id,int visible,int size,int x,int y,int alpha,int width,int height);
     static native void playerWindow(int scale,int x,int y,int life,int lx,int ly,int resources,int rx,int ry);
     static native void typeText(byte[] bytes);
     static native void shortcut(int scancode,int modifiers);
@@ -72,7 +75,7 @@ public final class Game extends SDLActivity {
     // Only fixed menu actions are accepted. Lua owns the active character and all transitions.
     static native int developerAction(int ticket,int command);
     public void localChoicesSaved(){
-        runOnUiThread(()->Toast.makeText(this,"已开启本地难度、战役、种族、职业与附加内容。新开局生效。",Toast.LENGTH_LONG).show());
+        runOnUiThread(()->Toast.makeText(this,Deep.t("已开启本地难度、战役、种族、职业与附加内容。新开局生效。"),Toast.LENGTH_LONG).show());
     }
     public void openDesigner(){
         runOnUiThread(()->{
@@ -84,7 +87,7 @@ public final class Game extends SDLActivity {
     private static native int bumpMode(int ticket);
     private android.app.AlertDialog bumpDialog;
     public void blockedBump(){
-        groundTip("被动移动中，未普攻。点头像下的盾牌或 ☰ → 游戏操作 → 碰敌普攻 恢复");
+        groundTip(Deep.t("被动移动中，未普攻。点头像下的盾牌或 ☰ → 游戏操作 → 碰敌普攻 恢复"));
     }
     public void confirmPassiveMovement(){
         int ticket=bumpMode(0);
@@ -97,20 +100,20 @@ public final class Game extends SDLActivity {
     private void showBumpMode(int ticket){
         if(isFinishing()||isDestroyed()||bumpDialog!=null)return;
         if(ticket==0){
-            Toast.makeText(this,"请先进入角色所在的地图，并关闭游戏内对话框",Toast.LENGTH_SHORT).show();
+            Toast.makeText(this,Deep.t("请先进入角色所在的地图，并关闭游戏内对话框"),Toast.LENGTH_SHORT).show();
             return;
         }
         boolean passive=(ticket&1)!=0;
         if(controls!=null)controls.cancelInput();
         bumpDialog=new android.app.AlertDialog.Builder(this)
-            .setTitle(passive?"碰敌普攻已关闭":"关闭碰敌普攻？")
+            .setTitle(passive?Deep.t("碰敌普攻已关闭"):Deep.t("关闭碰敌普攻？"))
             .setMessage(passive
-                ?"当前为被动移动。恢复后，用摇杆或方向键走向相邻敌人、直接点相邻敌人，都会按游戏规则普攻。恢复后需重新操作。"
-                :"当前已开启。关闭后将切换为被动移动，摇杆、方向键和点怪都不会触发碰敌普攻。仍可主动使用技能。\n\n点头像下的盾牌或在 ☰ → 游戏操作 → 碰敌普攻 中恢复。")
+                ?Deep.t("当前为被动移动。恢复后，用摇杆或方向键走向相邻敌人、直接点相邻敌人，都会按游戏规则普攻。恢复后需重新操作。")
+                :Deep.t("当前已开启。关闭后将切换为被动移动，摇杆、方向键和点怪都不会触发碰敌普攻。仍可主动使用技能。\n\n点头像下的盾牌或在 ☰ → 游戏操作 → 碰敌普攻 中恢复。"))
             .setNegativeButton("取消",null)
-            .setPositiveButton(passive?"恢复普攻":"切换为被动",(dialog,which)->{
+            .setPositiveButton(passive?Deep.t("恢复普攻"):Deep.t("切换为被动"),(dialog,which)->{
                 if(bumpMode(ticket)==0)
-                    Toast.makeText(this,"角色或场景已变化，请重新查看碰敌普攻",Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this,Deep.t("角色或场景已变化，请重新查看碰敌普攻"),Toast.LENGTH_SHORT).show();
             }).create();
         bumpDialog.setOnDismissListener(d->bumpDialog=null);
         bumpDialog.show();
@@ -124,7 +127,7 @@ public final class Game extends SDLActivity {
                 controls.showGroundMark();
         });
     }
-    public void blockedGroundTap(){groundTip("已禁止点地移动，可使用摇杆或方向键");}
+    public void blockedGroundTap(){groundTip(Deep.t("已禁止点地移动，可使用摇杆或方向键"));}
     public void dismissGroundTap(){groundTip(null);}
     private void groundTip(String message){
         runOnUiThread(()->{
@@ -142,15 +145,39 @@ public final class Game extends SDLActivity {
             java.util.concurrent.Executors.newSingleThreadExecutor(r->new Thread(r,"ToME-AudioGate"));
     private static native void activityAudio(boolean playing);
     private boolean resumed,top=android.os.Build.VERSION.SDK_INT<29,requestedAudio=true;
+    private void immersiveWindow(){
+        if(android.os.Build.VERSION.SDK_INT>=30){
+            android.view.WindowInsetsController c=getWindow().getInsetsController();
+            if(c!=null){
+                c.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                c.hide(WindowInsets.Type.systemBars());
+            }
+        }else{
+            getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|
+                View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        }
+    }
     private void syncAudio(){
         boolean play=resumed&&top;
         if(controls==null||requestedAudio==play)return;
         requestedAudio=play;
         AUDIO.execute(()->activityAudio(play));
     }
+    private native void bindGameWindow(boolean attach);
+    private boolean windowBound;
     private boolean firstResume=true;
     @Override protected void onResume(){
+        if(windowBound)bindGameWindow(true);
         super.onResume();
+        immersiveWindow();
+        if(mLayout!=null)mLayout.post(()->{
+            if(!isFinishing()&&!isDestroyed()){
+                mLayout.requestApplyInsets();
+                alignViewport(mLayout.getWidth(),mLayout.getHeight(),mLayout.getRootWindowInsets());
+            }
+        });
         resumed=true;
         syncAudio();
         if(!firstResume)Exports.resume(this);
@@ -176,12 +203,30 @@ public final class Game extends SDLActivity {
            getSharedPreferences("ui",0).getBoolean("safe",false)?"safe":"normal",Integer.toString(GameLogs.session(this))};
     }
     public String publishGameLog(byte[] bytes){return GameLogs.write(this,bytes);}
+    static native void cornerLayout(int s,int x,int y,int ts,int tx,int ty);
+    public void publishMinimap(int w,int h,int gw,int gh,int[] box,byte[] unused,byte[] data){
+        publishCorner(0,w,h,gw,gh,box,data);
+    }
+    public void publishToolbar(int w,int h,int gw,int gh,int[] box,byte[] unused,byte[] data){
+        publishCorner(1,w,h,gw,gh,box,data);
+    }
+    private void publishCorner(int i,int w,int h,int gw,int gh,int[] box,byte[] data){
+        runOnUiThread(()->{
+            if(controls!=null&&!isFinishing()&&!isDestroyed())controls.corners.update(i,w,h,gw,gh,box,data);
+        });
+    }
     public void publishPlayerWindow(int w,int h,int gw,int gh,int[] boxes,byte[] title,byte[] pixels){
         runOnUiThread(()->{
             if(controls!=null&&!isFinishing()&&!isDestroyed())controls.player.update(w,h,gw,gh,boxes,title,pixels);
         });
     }
+    volatile MobileSheet skillWindow;
     public void publishSkillIcon(int key,int state,byte[] png){
+        if(key<0){
+            MobileSheet target=skillWindow;
+            if(target!=null && target.iconTicket==state && png!=null)target.art.put(-key,png);
+            return;
+        }
         runOnUiThread(()->{
             if(controls!=null&&!isFinishing()&&!isDestroyed())controls.icons.update(key,state,png);
         });
@@ -199,7 +244,7 @@ public final class Game extends SDLActivity {
     @Override protected void onDestroy(){
         if(bumpDialog!=null)bumpDialog.dismiss();
         boolean done=isFinishing()&&controls!=null;
-        super.onDestroy();
+        try{super.onDestroy();}finally{if(windowBound){bindGameWindow(false);windowBound=false;}}
         // SDL has joined its thread. T-Engine retains process-wide SDL/PhysFS handles after exit.
         if(done){
             ContentStore.finished(this);
@@ -222,7 +267,14 @@ public final class Game extends SDLActivity {
             finish();
             return;
         }
+        HudSettings.sync(new PanelPrefs(getSharedPreferences("ui",0)));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if(android.os.Build.VERSION.SDK_INT>=28){
+            WindowManager.LayoutParams window=getWindow().getAttributes();
+            window.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(window);
+        }
+        immersiveWindow();
         // Give SurfaceView and the touch overlay exactly the same origin and
         // viewport. Rounding only the GL buffer would stretch its last pixel.
         DisplayPlan window=ScreenFit.metrics(this,DisplayPlan.NATIVE);
@@ -237,6 +289,7 @@ public final class Game extends SDLActivity {
         ViewGroup.LayoutParams fill=game.getLayoutParams();
         fill.width=fill.height=ViewGroup.LayoutParams.MATCH_PARENT;
         game.setLayoutParams(fill);
+        bindGameWindow(true);windowBound=true;
         controls=new Controls(this,mLayout,game);
         Reports.watch(controls);
         if(android.os.Build.VERSION.SDK_INT>=33)BackApi33.install(this);
@@ -252,7 +305,7 @@ public final class Game extends SDLActivity {
         if(code==603&&!Exports.needsPermission(this))Exports.resume(this);
         if(code>=801&&code<=804&&controls!=null){
             if(!Exports.needsPermission(this))controls.transfer.save(code-800);
-            else controls.transfer.message("没有写入权限","未保存。请在应用设置中允许存储权限后再导出。");
+            else controls.transfer.message(Deep.t("没有写入权限"),Deep.t("未保存。请在应用设置中允许存储权限后再导出。"));
         }
     }
     @Override protected void onPause(){
@@ -270,6 +323,15 @@ public final class Game extends SDLActivity {
     @Override public void onWindowFocusChanged(boolean focused){
         if(!focused&&controls!=null)controls.cancelInput();
         super.onWindowFocusChanged(focused);
+        if(focused){
+            immersiveWindow();
+            if(mLayout!=null){
+                mLayout.requestApplyInsets();
+                mLayout.post(()->{
+                    if(!isFinishing()&&!isDestroyed())alignViewport(mLayout.getWidth(),mLayout.getHeight(),mLayout.getRootWindowInsets());
+                });
+            }
+        }
     }
     public boolean dispatchKeyEvent(KeyEvent e){
         // The Android SDL port normally uses scancodes for commands. The
@@ -297,6 +359,36 @@ public final class Game extends SDLActivity {
     public void openOfficialRegistration(){
         runOnUiThread(()->{
             if(!isFinishing()&&!isDestroyed()&&hasWindowFocus())OfficialSite.open(this,"/user/register");
+        });
+    }
+    public void openTalentSheet(){routeSheet(2);}
+    public void enterClassic(){routeSheet(1);}
+    public void leaveClassic(){routeSheet(0);}
+    private void routeSheet(int op){
+        runOnUiThread(()->{
+            if(controls==null||isFinishing()||isDestroyed())return;
+            if(op!=2){controls.inClassic=op!=0;controls.render();}
+            else if(controls.sheet==null)new MobileSheet(controls).show(op);
+        });
+    }
+    public int inventorySizes(){
+        android.content.SharedPreferences p=getSharedPreferences("sheet_colors",0);
+        return p.getInt("bagRows",100)*256+p.getInt("bagSplit",100);
+    }
+    public void enterBag(){setBag(true);}
+    public void leaveBag(){setBag(false);}
+    private void setBag(boolean open){
+        runOnUiThread(()->{if(controls!=null&&!isFinishing()&&!isDestroyed()){
+            controls.inBag=open;controls.render();
+            if(!open && controls.pendingSheet!=0){
+                int next=controls.pendingSheet;controls.pendingSheet=0;
+                new MobileSheet(controls).show(next);
+            }
+        }});
+    }
+    public void openHudSettings(){
+        runOnUiThread(()->{
+            if(controls!=null&&!isFinishing()&&!isDestroyed())controls.hud.open();
         });
     }
     public void openOfficialMods(){

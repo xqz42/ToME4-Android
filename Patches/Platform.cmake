@@ -119,7 +119,7 @@ if(TOME_MOBILE_HOOKS)
     DEPENDS "${S}/../game/profile-thread/Client.lua" "${S}/../game/profile-thread/UserChat.lua" "${S}/../game/profile-thread/init.lua"
     DEPENDS "${hooks}/../Upstream/FovCallbacks.py" "${hooks}/../Upstream/ReadProtection.py"
     COMMAND python "${hooks}/generate.py" "${S}/.." "${inc}" "${TOME_PATCH_PROBE}" "${TOME_SWEEP}" "${TOME_LUAJIT21}" "${TOME_COCO}" "${TOME_UPSTREAM_FIXES}" "${TOME_SAVE_COMMIT}" "${TOME_LOCAL_CHOICES}"
-    DEPENDS ${local_choices_input} "${hooks}/SkillBar.lua" "${hooks}/Hud.lua"
+    DEPENDS ${local_choices_input} "${hooks}/SkillBar.lua" "${hooks}/Hud.lua" "${hooks}/Sheet.lua" "${hooks}/ActorTooltip.lua" "${hooks}/BuffOpacity.py" "${hooks}/CombatText.lua" "${hooks}/DepthCache.lua" "${hooks}/Endless.lua"
     DEPENDS ${sweep_input} "${hooks}/../Upstream/SaveIntegrity.py" "${hooks}/../Upstream/EffectClass.lua"  "${hooks}/generate.py" "${hooks}/FocusWhip.lua" "${hooks}/WeaponConversion.lua" "${hooks}/EquippedReset.lua" "${hooks}/MindstarSets.lua" "${hooks}/ArtifactOwner.lua" "${hooks}/Talent.lua" "${hooks}/Camera.lua" "${hooks}/SaveQueue.lua" "${hooks}/PhaseShift.lua" "${hooks}/Focusing.lua" "${hooks}/Malleable.lua" "${hooks}/Infusion.lua" "${hooks}/ErrorLog.lua"
       "${S}/../game/engines/te4-1.7.6.teae" "${S}/../game/modules/tome-1.7.6.team"
     VERBATIM)

@@ -312,7 +312,21 @@ def emit(root,out):
         if (hashlib.sha256(game).hexdigest()!="dcd6dc85d9b2cf74741e82ac9156128b782193d23a459d53f7cda324b099092a"
                 or game.count(old)!=1 or game.count(old+b"\n\tworld:saveWorld()")!=1):
             raise ValueError("复核游戏和世界存档的提交顺序")
-        out.append('#define MOBILE_SAVE_PAIR(SPLICE) SPLICE(%d,0,",nil,nil,true")'%(game.index(old)+len(old)-1))
+        # Manual commands must not acknowledge a queued snapshot as a durable save.
+        # The automatic save path retains upstream background behaviour.
+        manual=b"SAVE_GAME = function()\n\t\t\tself:saveGame()"
+        if game.count(manual)!=1:raise ValueError("复核手动保存入口")
+        out.append('#define MOBILE_SAVE_PAIR(SPLICE) SPLICE(%d,0,",nil,nil,true") SPLICE(%d,0," savefile_pipe:forceWait()")'%
+                   (game.index(old)+len(old)-1,game.index(manual)+len(manual)))
+    with zipfile.ZipFile(root/"engines/te4-1.7.6.teae") as z:
+        name="engine/dialogs/GameMenu.lua"
+        raw=z.read(name)
+        anchor=b'game:unregisterDialog(self) game:saveGame() end'
+        if hashlib.sha256(raw).hexdigest()!="cdc037c5fe42c1e5e094e5bc7b030e787fe8bc6137af6a088a3b685aa9336835" or raw.count(anchor)!=1:
+            raise ValueError("复核菜单手动保存入口")
+        out.append('{"%s", %d, %du, ""},'%(name,len(raw),z.getinfo(name).CRC))
+        out.append('#define MOBILE_MANUAL_SAVE(SPLICE) SPLICE(%d,0," savefile_pipe:forceWait()")'%(raw.index(anchor)+len(anchor)-4))
+
 
 def build(src,output):
     root=HERE.parents[1].resolve()

@@ -105,19 +105,80 @@ final class MoveStick {
 
     boolean tracking() { return tracking; }
     boolean grid(){return read().grid;}
-    String modeName(){return grid()?"方向键":"摇杆";}
+    String modeName(){return Deep.t(grid()?"方向键":"摇杆");}
+    private String tr(String zh,String en,String es){int c=new MenuLanguage(ui.game).column();return c<0?zh:c==0?en:es;}
     void choose(boolean grid){
         stop();
-        Config c=read();c.grid=grid;
-        ui.prefs.edit().putString(key(),c.pack()).putBoolean("pad",true).apply();
+        Config c=read();
+        Deck d=ui.deck;
+        d.measure();
+        if(!d.editing)d.load();
+        int unit=Math.max(1,ui.unit*ui.style.vals[6]/100);
+        int span=Math.min(Math.min(d.w,d.h),Math.round(3f*ui.unit*c.size/100));
+        float left=d.w,top=d.h,right=0,bottom=0;
+        java.util.List<Deck.Item> arrows=new java.util.ArrayList<>();
+        for(Deck.Item item:d.items)if(item.group==1)arrows.add(item);
+        if(grid&&arrows.isEmpty()){
+            if(d.items.size()>4096-9){ui.note(Deep.t("面板空间不足"));return;}
+            d.addDirections();
+            for(Deck.Item item:d.items)if(item.group==1)arrows.add(item);
+        }
+        for(Deck.Item item:arrows){
+            int w=Math.min(d.w,unit*item.width/100),h=Math.min(d.h,unit*item.size/100);
+            float x=item.x*(d.w-w),y=item.y*(d.h-h);
+            left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x+w);bottom=Math.max(bottom,y+h);
+        }
+        if(!arrows.isEmpty()&&grid&&!c.grid){
+            float dx=c.x*(d.w-span)+span/2f-(left+right)/2f;
+            float dy=c.y*(d.h-span)+span/2f-(top+bottom)/2f;
+            dx=Math.max(-left,Math.min(d.w-right,dx));dy=Math.max(-top,Math.min(d.h-bottom,dy));
+            for(Deck.Item item:arrows){
+                item.x=d.clamp(item.x+dx/d.spaceX(unit*item.width/100));
+                item.y=d.clamp(item.y+dy/d.spaceY(unit*item.size/100));
+            }
+        }else if(!arrows.isEmpty()&&!grid&&c.grid){
+            c.x=d.clamp((left+right-span)/2f/d.spaceX(span));
+            c.y=d.clamp((top+bottom-span)/2f/d.spaceY(span));
+        }
+        c.grid=grid;
+        android.content.SharedPreferences.Editor e=ui.prefs.edit().putString(key(),c.pack()).putBoolean("pad",true);
+        if(!d.editing&&!arrows.isEmpty()){
+            if(!ui.prefs.contains(d.id())&&!ui.prefs.contains(ui.strips.key()))ui.strips.ensureSkills();
+            JSONArray items=new JSONArray();for(Deck.Item item:d.items)items.put(item.pack());
+            e.putString(d.id(),items.toString()).putBoolean("gridDefined",true);
+        }
+        e.apply();ui.render();
+    }
+    /** Recover a movement control without opening another screen. Keep the
+     * recovered hit targets inside the measured game area. */
+    void recoverCenter(boolean grid){
+        stop();Deck d=ui.deck;d.measure();if(!d.editing)d.load();
+        Config c=read();c.grid=grid;c.x=.5f;c.y=.5f;
+        if(grid){
+            java.util.ArrayList<Deck.Item> arrows=new java.util.ArrayList<>();
+            for(Deck.Item item:d.items)if(item.group==1){item.hidden=false;arrows.add(item);}
+            if(arrows.isEmpty()){if(d.items.size()>4087){ui.note(Deep.t("面板空间不足"));return;}d.addDirections();for(Deck.Item item:d.items)if(item.group==1)arrows.add(item);}
+            float left=d.w,top=d.h,right=0,bottom=0;
+            int unit=Math.max(1,ui.unit*ui.style.vals[6]/100);
+            for(Deck.Item item:arrows){int iw=Math.min(d.w,unit*item.width/100),ih=Math.min(d.h,unit*item.size/100);float x=item.x*(d.w-iw),y=item.y*(d.h-ih);left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x+iw);bottom=Math.max(bottom,y+ih);}
+            float dx=d.w/2f-(left+right)/2f,dy=d.h/2f-(top+bottom)/2f;
+            dx=Math.max(-left,Math.min(d.w-right,dx));dy=Math.max(-top,Math.min(d.h-bottom,dy));
+            for(Deck.Item item:arrows){int iw=Math.max(1,unit*item.width/100),ih=Math.max(1,unit*item.size/100);item.x=d.clamp(item.x+dx/d.spaceX(iw));item.y=d.clamp(item.y+dy/d.spaceY(ih));}
+            JSONArray items=new JSONArray();for(Deck.Item item:d.items)items.put(item.pack());
+            ui.prefs.edit().putString(d.id(),items.toString()).putBoolean("gridDefined",true).putString(key(),c.pack()).putBoolean("pad",true).apply();
+        }else ui.prefs.edit().putString(key(),c.pack()).putBoolean("pad",true).apply();
         ui.render();
     }
     void modes(){
-        boolean grid=grid();
-        new AlertDialog.Builder(ui.game).setTitle("移动方式 · "+ui.deck.name(ui.deck.slot))
-            .setSingleChoiceItems(new String[]{"八向摇杆","九宫格方向键"},grid?1:0,(d,n)->{
-                d.dismiss();choose(n==1);
-            }).setNegativeButton("取消",null).show();
+        boolean g=grid();
+        new AlertDialog.Builder(ui.game).setTitle(Deep.t("移动方式")+" · "+modeName())
+            .setItems(new String[]{Deep.t(g?"切换为摇杆":"切换为方向键"),tr(g?"调整方向键":"调整摇杆",g?"Adjust D-pad":"Adjust joystick",g?"Ajustar cruceta":"Ajustar palanca"),
+                Deep.t(ui.prefs.getBoolean("pad",true)?"隐藏移动控件":"显示移动控件")},(d,n)->{
+                if(n==0)choose(!g);
+                else if(n==2)ui.toggle("pad");
+                else if(g){ui.deck.begin();ui.deck.keyList(1,Deep.t("方向键"));}
+                else menu();
+            }).setNegativeButton(Deep.t("关闭"),null).show();
     }
     String snapshot() { return read().pack(); }
 
@@ -218,26 +279,26 @@ final class MoveStick {
     private void settings() {
         Config draft=read();
         LinearLayout body = ui.style.body();
-        ui.deck.slider(body, "摇杆大小", 60, 180, draft.size, n -> draft.size=n);
-        ui.deck.slider(body, "不透明度", 20, 100, draft.alpha, n -> draft.alpha=n);
-        ui.deck.slider(body, "连续移动间隔", 120, 900, draft.interval, n -> draft.interval=n);
-        ui.deck.slider(body, "死区", 8, 45, draft.dead, n -> draft.dead=n);
+        ui.deck.slider(body, Deep.t("摇杆大小"), 60, 180, draft.size, n -> draft.size=n);
+        ui.deck.slider(body, Deep.t("不透明度"), 20, 100, draft.alpha, n -> draft.alpha=n);
+        ui.deck.slider(body, Deep.t("连续移动间隔"), 120, 900, draft.interval, n -> draft.interval=n);
+        ui.deck.slider(body, Deep.t("死区"), 8, 45, draft.dead, n -> draft.dead=n);
         ui.deck.position(body,draft.x,draft.y,(x,y)->{draft.x=x;draft.y=y;});
         android.widget.CheckBox show=new android.widget.CheckBox(ui.game);
-        show.setText("显示移动控件");show.setChecked(ui.prefs.getBoolean("pad",true));body.addView(show);
-        ui.style.colors(body,draft.colors,4,()->{},new String[]{"摇杆底色","外圈颜色","方向标记","摇杆头"});
+        show.setText(Deep.t("显示移动控件"));show.setChecked(ui.prefs.getBoolean("pad",true));body.addView(show);
+        ui.style.colors(body,draft.colors,4,()->{},new String[]{Deep.t("摇杆底色"),Deep.t("外圈颜色"),Deep.t("方向标记"),Deep.t("摇杆头")});
         ScrollView scroll = new ScrollView(ui.game); scroll.addView(body);
-        new AlertDialog.Builder(ui.game).setTitle("移动摇杆 · "+ui.deck.name(ui.deck.slot)).setView(scroll)
-            .setNegativeButton("取消", null)
-            .setNeutralButton("恢复默认",(d,n)->{Config c=defaults();c.grid=draft.grid;ui.prefs.edit().putString(key(),c.pack()).apply();ui.render();})
-            .setPositiveButton("应用",(d,n)->{
+        new AlertDialog.Builder(ui.game).setTitle(Deep.t("移动摇杆 · ")+ui.deck.name(ui.deck.slot)).setView(scroll)
+            .setNegativeButton(Deep.t("取消"), null)
+            .setNeutralButton(Deep.t("恢复默认"),(d,n)->{Config c=defaults();c.grid=draft.grid;ui.prefs.edit().putString(key(),c.pack()).apply();ui.render();})
+            .setPositiveButton(Deep.t("应用"),(d,n)->{
                 ui.prefs.edit().putString(key(),draft.pack()).putBoolean("pad",show.isChecked()).apply();ui.render();
             }).show();
     }
 
     private final class Pad extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        Pad() { super(ui.game); setContentDescription("角色移动摇杆");setFocusable(true); }
+        Pad() { super(ui.game); setContentDescription(Deep.t("角色移动摇杆"));setFocusable(true); }
         protected void onDraw(Canvas c) {
             super.onDraw(c); float r=radius, mid=r;
             int[] palette=ui.style.vals;

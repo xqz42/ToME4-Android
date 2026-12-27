@@ -6,12 +6,14 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.Color;
 import android.util.TypedValue;
 import java.nio.charset.StandardCharsets;
+import java.util.IdentityHashMap;
 import org.libsdl.app.SDLActivity;
 
 final class Controls {
     final Game game;
     final Deck deck;
     final SkillIcons icons=new SkillIcons(this);
+    final CornerWindows corners=new CornerWindows(this);
     final PlayerWindow player=new PlayerWindow(this);
     final MousePad pointer;
     final MoveStick movement;
@@ -19,8 +21,10 @@ final class Controls {
     final Appearance style;
     final Transfer transfer;
     final TouchOptions options;
+    final HudSettings hud;
     Board board;
     final FrameLayout layer;
+    private final IdentityHashMap<View,ControlAvoidance.Offset> cutoutOffsets=new IdentityHashMap<>();
     final View canvas;
     final PanelPrefs prefs;
     final int unit;
@@ -90,7 +94,32 @@ final class Controls {
         try{mouse(0,1,x,y);}finally{Game.fingerRelease(0);}
     }
     final Runnable hold=()->{held=true;click(2,sx,sy);};
+    private Runnable mapTap;
+    private float mapX,mapY;
+    private boolean secondMapTap;
+    void clearMapTap(){
+        if(mapTap!=null)layer.removeCallbacks(mapTap);
+        mapTap=null;secondMapTap=false;
+    }
+    boolean mapReady(float x,float y){
+        return !deck.editing && !inBag && !inClassic && !pointer.relative() &&
+            corners.onMap(x,y) && Game.camera(0,0,0,0,1,false);
+    }
+    void tapMap(float x,float y){
+        if(secondMapTap){
+            clearMapTap();clearGroundMark();Game.shortcut(43,0);return;
+        }
+        mapX=x;mapY=y;
+        mapTap=()->{
+            mapTap=null;
+            if(mapReady(x,y)&&game.hasWindowFocus()){
+                mouse(1,0,x,y);release(x,y,false);
+            }
+        };
+        layer.postDelayed(mapTap,ViewConfiguration.getDoubleTapTimeout());
+    }
     void cancelCanvas(){
+        clearMapTap();
         clearGroundMark();
         Game.fingerRelease(-1);
         layer.removeCallbacks(hold);
@@ -142,7 +171,7 @@ final class Controls {
         int a=e.getActionMasked();
         if(a==MotionEvent.ACTION_DOWN){
             if(e.getPointerId(0)!=firstPointer && pointer.physical==0)return true;
-            touchActive=true;
+            touchActive=true;bagScrolling=false;bagY=y;
         }
         else if(!touchActive)return true;
         if(pointer.relative()){
@@ -150,9 +179,27 @@ final class Controls {
             return pointer.touch(e);
         }
         if(pointer.buttons!=0){cancelCanvas();return true;}
+        if(bagScrolling){
+            if(a==MotionEvent.ACTION_UP||a==MotionEvent.ACTION_CANCEL){bagScrolling=false;touchActive=false;}
+            else if(a==MotionEvent.ACTION_MOVE){
+                float step=Math.max(14,unit*.42f);
+                int lines=(int)((y-bagY)/step);
+                if(lines!=0){pointer.position(sx,sy);pointer.scroll(lines);bagY+=step*lines;}
+            }
+            return true;
+        }
+        if(inBag && a==MotionEvent.ACTION_MOVE && !multi && !held && !dragging &&
+           sx>v.getWidth()*.30f && Math.abs(y-sy)>unit*.14f && Math.abs(y-sy)>Math.abs(x-sx)){
+            layer.removeCallbacks(hold);bagScrolling=true;pointer.position(sx,sy);
+            pointer.scroll(y>sy?1:-1);bagY=y;return true;
+        }
         if(a==0||(!multi&&a==2)||(!multi&&a==1&&!held))pointer.position(x,y);
         if(a==0){
             directMode=e.isFromSource(InputDevice.SOURCE_MOUSE)?0:prefs.getInt("groundTap",1);
+            if(mapTap!=null){
+                boolean twice=mapReady(x,y)&&Math.hypot(x-mapX,y-mapY)<=ViewConfiguration.get(game).getScaledDoubleTapSlop();
+                clearMapTap();secondMapTap=twice;
+            }else secondMapTap=false;
             sx=x;sy=y;multi=held=dragging=false;
             mouse(0,2,x,y);layer.postDelayed(hold,480);
         }else if(a==MotionEvent.ACTION_POINTER_DOWN){
@@ -177,7 +224,10 @@ final class Controls {
         }else if(a==1||a==3){
             layer.removeCallbacks(hold);
             if(dragging)release(x,y,true);
-            else if(a==1&&!multi&&!held){mouse(1,0,x,y);release(x,y,false);}
+            else if(a==1&&!multi&&!held){
+                if(!e.isFromSource(InputDevice.SOURCE_MOUSE)&&mapReady(sx,sy)&&corners.onMap(x,y))tapMap(x,y);
+                else{mouse(1,0,x,y);release(x,y,false);}
+            }
             dragging=false;multi=false;touchActive=false;wheel=0;
         }
         return true;
@@ -202,7 +252,7 @@ final class Controls {
                     float x=e.getX(second),y=e.getY(second);
                     for(int i=getChildCount()-1;i>=0;i--){
                         View control=getChildAt(i);
-                        if(control==canvas||control==pointer.cursor||player.isPane(control)||control.getVisibility()!=View.VISIBLE)continue;
+                        if(control==canvas||control==pointer.cursor||player.isPane(control)||corners.owns(control)||control.getVisibility()!=View.VISIBLE)continue;
                         float left=control.getX(),top=control.getY();
                         if(x>=left&&x<left+control.getWidth()&&y>=top&&y<top+control.getHeight()){
                             cancelCanvas();
@@ -230,15 +280,47 @@ final class Controls {
         unit=Math.round(Math.min(g.getResources().getDisplayMetrics().density*46,g.getResources().getDisplayMetrics().heightPixels/11f));
         strips=new Strips(this);pointer=new MousePad(this);deck=new Deck(this);style=new Appearance(this);transfer=new Transfer(this);
         movement=new MoveStick(this);options=new TouchOptions(this);
+        hud=new HudSettings(this);
         layer.setMotionEventSplittingEnabled(true);
         layer.setOnTouchListener((v,e)->true);
         layer.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            applyCutoutAvoidance(layer.getRootWindowInsets());
             if((r-l!=or-ol||b-t!=ob-ot)&&board==null)layer.post(()->{if(board==null)render();});
         });
         layer.setOnApplyWindowInsetsListener((v,i)->{
-            v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;
+            // Immersive transient bars must never inset the whole touch layer:
+            // the SDL surface and controls share the same full-window coords.
+            // Re-layout only when Android reports fresh insets (resume/cutout).
+            v.setPadding(0,0,0,0);v.post(()->applyCutoutAvoidance(i));return i;
         });
         render();
+    }
+    private void applyCutoutAvoidance(WindowInsets insets){
+        if(insets==null||android.os.Build.VERSION.SDK_INT<28)return;
+        android.view.DisplayCutout cut=insets.getDisplayCutout();
+        int[] root={0,0};layer.getLocationOnScreen(root);int rootX=root[0],rootY=root[1];
+        android.graphics.Rect safe=new android.graphics.Rect(rootX,rootY,rootX+layer.getWidth(),rootY+layer.getHeight());
+        for(int n=0;n<layer.getChildCount();n++){
+            View child=layer.getChildAt(n);
+            if(child==canvas||child.getWidth()<=0||child.getHeight()<=0)continue;
+            ControlAvoidance.Offset old=cutoutOffsets.remove(child);
+            if(old!=null){child.setTranslationX(child.getTranslationX()-old.x);child.setTranslationY(child.getTranslationY()-old.y);}
+            if(cut==null)continue;
+            int[] p={0,0};child.getLocationOnScreen(p);
+            int l=p[0],t=p[1],r=l+child.getWidth(),b=t+child.getHeight();
+            int dx=0,dy=0;
+            for(android.graphics.Rect local:cut.getBoundingRects()){
+                android.graphics.Rect obstruction=new android.graphics.Rect(local);obstruction.offset(rootX,rootY);
+                ControlAvoidance.Offset move=ControlAvoidance.move(l+dx,t+dy,r+dx,b+dy,
+                    obstruction.left,obstruction.top,obstruction.right,obstruction.bottom,
+                    safe.left,safe.top,safe.right,safe.bottom);
+                dx+=move.x;dy+=move.y;
+            }
+            if(dx!=0||dy!=0){
+                child.setTranslationX(child.getTranslationX()+dx);child.setTranslationY(child.getTranslationY()+dy);
+                cutoutOffsets.put(child,new ControlAvoidance.Offset(dx,dy));
+            }
+        }
     }
     TextView button(String label,int size,Runnable action){
         return button(label,size,action,0);
@@ -265,12 +347,88 @@ final class Controls {
         if(deck.editing){deck.cancel();return true;}
         return false;
     }
+    MobileSheet sheet;
+    boolean inClassic;
+    boolean inBag,bagScrolling;
+    float bagY;
+    int pendingSheet;
+    int sheetSize(String key,int base){
+        int percent=game.getSharedPreferences("sheet_colors",0).getInt(key,100);
+        float density=game.getResources().getDisplayMetrics().density;
+        float scale=Math.min(density,Math.min(layer.getHeight()/380f,layer.getWidth()/700f));
+        return Math.max(1,Math.round(base*scale*percent/100f));
+    }
+    int tabHeight(){return Math.min(layer.getWidth()/13,sheetSize("header",41));}
+    int toolWidth(){return Math.min(layer.getWidth()*14/100,tabHeight()*4);}
+    int tabWidth(){return Math.min(layer.getWidth()*27/100,Math.max(layer.getWidth()*26/100,tabHeight()*7));}
+    LinearLayout pageTabs(android.util.SparseArray<Runnable> actions){
+        LinearLayout bar=new LinearLayout(game);
+        String[] names=MobileSheet.title(this).split(" · ");
+        int h=tabHeight();
+        for(int i=0;i<2;i++){
+            TextView v=button(names[i],h,actions.get(i+1));
+            v.setAlpha(1);v.setSingleLine();v.setIncludeFontPadding(false);v.setPadding(0,0,0,0);
+            v.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            v.setTextSize(TypedValue.COMPLEX_UNIT_PX,Math.min(h*.81f,(tabWidth()/2-10)*v.getTextSize()/Math.max(1,v.getPaint().measureText(names[i]))));
+            bar.addView(v,new LinearLayout.LayoutParams(0,-1,1));
+        }
+        return bar;
+    }
+    void markPage(LinearLayout bar,int page){
+        android.content.SharedPreferences colors=game.getSharedPreferences("sheet_colors",0);
+        for(int i=0;i<2;i++){
+            TextView v=(TextView)bar.getChildAt(i);
+            v.setBackground(shape(0xff000000|colors.getInt(i+1==page?"color7":"color1",i+1==page?0x603926:0x102431),0xff000000|colors.getInt("color3",0xba9451),8));
+            v.setTextColor(0xff000000|colors.getInt("color4",0xffe4ad));
+        }
+    }
+    void leaveOriginal(int destination,int lang){
+                int ticket=Game.sheetRequest(9,destination);
+                layer.post(new Runnable(){int tries;
+                    public void run(){
+                        if(!inClassic)return;
+                        byte[] result=Game.sheetRead(ticket);
+                        if(result==null && ++tries<60){layer.postDelayed(this,32);return;}
+                        if(result!=null && result.length>0)Game.shortcut(41,0);
+                        else note(lang<0?"请先关闭当前弹窗":lang==1?"先にダイアログを閉じてください":"Close the current dialog first");
+                    }
+                });
+    }
+    void bagTabs(){
+        android.util.SparseArray<Runnable> actions=new android.util.SparseArray<>();
+        actions.put(1,()->{});
+        for(int i=2;i<=2;i++){
+            int n=i;actions.put(i,()->{if(pendingSheet==0){pendingSheet=n;Game.shortcut(41,0);}});
+        }
+        LinearLayout bar=pageTabs(actions);markPage(bar,1);
+        int h=tabHeight();
+        LinearLayout header=new LinearLayout(game);
+        MobileSheet tools=new MobileSheet(this);
+        tools.page=1;
+        tools.addTools(header,()->Game.shortcut(41,0));
+        header.addView(bar,tabWidth(),h);
+        layer.addView(header,new FrameLayout.LayoutParams(tabWidth()+toolWidth(),h,Gravity.RIGHT|Gravity.TOP));
+    }
     void render(){
         SkillBar.sync(this);
-        cancelInput();layer.removeAllViews();board=null;pointer.cursor=null;
+        HudSettings.sync(prefs);
+        cancelInput();cutoutOffsets.clear();layer.removeAllViews();board=null;pointer.cursor=null;
         deck.measure();
         layer.addView(canvas,new FrameLayout.LayoutParams(-1,-1));
-        player.attach();
+        if(inBag){
+            bagTabs();return;
+        }
+        if(inClassic){
+            int lang=new MenuLanguage(game).column();
+            TextView back=button(lang<0?"返回新版":lang==1?"モバイルに戻る":"Back to mobile",unit,()->{
+                leaveOriginal(2,lang);
+            });
+            back.setAlpha(1);back.setSingleLine();
+            add(back,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL,unit*4,unit,6);
+            return;
+        }
+        if(deck.editing)hud.attach();
+        player.attach();corners.attach();
         boolean hidden=prefs.getBoolean("hidden",false);
         TextView eye=button(options.word(hidden?"eyeShow":"eyeHide"),unit,()->toggle("hidden"));
         eye.setContentDescription("显示/隐藏快捷按键");
@@ -283,22 +441,21 @@ final class Controls {
             return;
         }
         deck.draw();
-        icons.publish();
         if(prefs.getBoolean("pad",true)&&!movement.grid())movement.draw();
-        strips.draw();pointer.draw();
+        strips.draw();icons.publish();pointer.draw();
         eye.bringToFront();
         TextView center=button(options.word("center"),unit,()->Game.camera(0,0,0,0,1,true));
-        center.setContentDescription("视角居中");
+        center.setContentDescription(Deep.t("视角居中"));
         options.attach(center,"center",unit*style.vals[10]/28);
         TextView toggle=button(options.word("menu"),unit,this::menu);
-        toggle.setContentDescription("触控菜单");
+        toggle.setContentDescription(Deep.t("触控菜单"));
         options.attach(toggle,"menu",0);
         TextView kb=button(options.word("keyboard"),unit,()->{if(board==null)board=new Board(this,null);else board.close();});
         kb.setContentDescription("英文键盘");
         options.attach(kb,"keyboard",unit*style.vals[10]/80);
         boolean pad=pointer.relative();
         TextView mode=button(options.word(pad?"touchModePad":"touchModeDirect"),unit,pointer::toggleMode);
-        mode.setContentDescription(pad?"当前为全屏触控板，点击改为直接触屏":"当前为直接触屏，点击改为全屏触控板");
+        mode.setContentDescription(pad?Deep.t("当前为全屏触控板，点击改为直接触屏"):Deep.t("当前为直接触屏，点击改为全屏触控板"));
         if(pad){
             mode.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             mode.setPaintFlags(mode.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);
@@ -379,29 +536,32 @@ final class Controls {
         prefs.edit().putBoolean(option,!prefs.getBoolean(option,option.equals("skills")||option.equals("pad"))).apply();render();
     }
     void actions(String title,String names,int... codes){
-        new AlertDialog.Builder(game).setTitle(title).setItems(names.split(" "),(d,n)->{
-            int c=codes[n];Game.shortcut(c&255,c>>8);
-        }).setNegativeButton("返回",(d,n)->menu()).show();
+        MenuLanguage lang=new MenuLanguage(game);
+        String[] labels=names.split(" ");
+        for(int i=0;i<labels.length;i++)labels[i]=lang.text(labels[i]);
+        new AlertDialog.Builder(game).setTitle(title).setItems(labels,(d,n)->{
+            int c=codes[n];if(!MobileSheet.shortcut(this,c&255,c>>8,false))Game.shortcut(c&255,c>>8);
+        }).setNegativeButton(lang.text("返回"),(d,n)->menu()).show();
     }
     void input(){
-        EditText edit=new EditText(game);edit.setHint("输入后发送到游戏当前文本框");
+        EditText edit=new EditText(game);edit.setHint(Deep.t("输入后发送到游戏当前文本框"));
         edit.setSingleLine(true);
         int field=game.profileMode==0?0:Game.profileInput();
         if(field!=0){
             edit.setSaveEnabled(false);
-            edit.setHint(field==2?"输入游戏账号密码":"输入游戏账号用户名");
+            edit.setHint(field==2?Deep.t("输入游戏账号密码"):Deep.t("输入游戏账号用户名"));
             edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS|
                 (field==2?android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD:android.text.InputType.TYPE_TEXT_VARIATION_NORMAL));
             if(android.os.Build.VERSION.SDK_INT>=26)
                 edit.setImeOptions(edit.getImeOptions()|android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         }
-        AlertDialog dialog=new AlertDialog.Builder(game).setTitle("键盘输入").setView(edit)
-            .setPositiveButton("发送",(d,n)->{
+        AlertDialog dialog=new AlertDialog.Builder(game).setTitle(Deep.t("键盘输入")).setView(edit)
+            .setPositiveButton(Deep.t("发送"),(d,n)->{
                 if(field!=0&&field!=Game.profileInput())return;
                 edit.getText().toString().codePoints().limit(field!=0?200:80).forEach(cp->
                     Game.typeText(new String(Character.toChars(cp)).getBytes(StandardCharsets.UTF_8)));
             })
-            .setNeutralButton("退格",null).setNegativeButton("取消",null).create();
+            .setNeutralButton(Deep.t("退格"),null).setNegativeButton("取消",null).create();
         if(field==2){
             dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             dialog.setOnDismissListener(d->edit.getText().clear());

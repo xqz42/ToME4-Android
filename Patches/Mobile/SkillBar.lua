@@ -125,7 +125,7 @@ do
   local visible={}
   local function mirror(g,ui)
     if not send or not masks then return end
-    local l,m,h=masks()
+    local l,m,h,inspect=masks()
     if l~=low or m~=mid or h~=high then
       low,mid,high=l,m,h
       visible={}
@@ -139,6 +139,19 @@ do
     end
     local icons=ui and ui.hotkeys_display_icons
     local a,key=g.player,g.normal_key
+    if inspect and inspect>0 and g.inited and a and a.hotkey and key and key.binds and key.virtuals
+        and #g.dialogs==0 and not g.target_mode then
+      local id=slot(key,inspect)
+      local hk=id and a.hotkey[id]
+      local t=hk and hk[1]=="talent" and a:getTalentFromId(hk[2])
+      if t then
+        require("engine.ui.Dialog"):simpleLongPopup(t.name,a:getTalentFullDescription(t),math.floor(g.w*.60),nil,false,.68)
+      elseif hk and hk[1]=="inventory" then
+        g.log(_t"Inventory")
+      else
+        g.log(_t"Unbound")
+      end
+    end
     if not (#visible>0 and icons and a and a.hotkey and key and key.binds and key.virtuals and
             g.inited and (g.key==key or g.target_mode) and #g.dialogs==0 and not ui.no_ui and
             not g.change_res_dialog and g.level and g.level.map and g.level.map.finished) then

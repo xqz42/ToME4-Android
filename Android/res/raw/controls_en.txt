@@ -1,0 +1,64 @@
+## Getting started
+Open Inventory to scroll through equipment and inspect an item. In Talents, select a category, preview changes with + or −, then apply or discard. Adjust text and row sizes from the header.
+
+Double-tap the minimap in touch mode to open the map. A single tap keeps its normal action. Under Play → Touch & mouse settings → Mouse buttons, select individual buttons or the scroll slider. Drag up or down to scroll and release to recenter. Tap Edit to customize, or move it in the panel editor.
+
+Drag the three labeled windows in the panel editor. Labels disappear in play. Combat text ignores taps. Open Message history under Play (default H).
+
+In the panel editor, use Batch add to name several custom combinations and add them alongside presets. The add button stays at the end of the bar while editing. In play, scroll to the end. To restore a handle, select the bar in All controls and show its handle. Save the panel. The top keyboard row opens system input.
+
+Under Game UI, adjust size, position and opacity separately for status icons, log and creature tooltips. Tooltips shrink to fit and only their background fades. Select a missing button to center it.
+
+The default layout puts inventory, pickup, explore and rest above movement controls. Stairs, Wait, Esc and Enter share that side. Swipe vertically through 30 slots in two columns on the opposite side. Tap a skill to use it. The vertical toolbar starts at the bottom right.
+Import the matching 1.7.6 game files before playing. Keep app data when upgrading. Tap ☰ → Settings → Menu language to switch this menu and guide. The last setting follows your device language by default. Chinese, English and Spanish are supported. Other languages use English. Set the game's language separately in its own options.
+Play controls movement, skills and mouse input. Game HUD adjusts information windows. Layout manages presets, editing and recovery. Settings includes this guide, backups and language. In the editor, copy a style and tap several targets without changing names or bindings. Save when done.
+## Character display
+In Game HUD, choose Minimap or Vertical toolbar. Drag to move and tap to set size, opacity, tint or visibility. Apply and save. Requires the Minimalist UI.
+Tap the portrait to inspect your character. In Layout → Edit panel, drag the portrait, health or resource bars. Tap a block to adjust its size, tint and opacity. Use All controls (all controls) for hidden blocks and corner displays.
+## Attack on bump
+Check Play → Attack on bump if walking into an adjacent enemy does nothing. Check your movement mode and status effects before changing bindings.
+## Prevent accidental movement
+In Play → Tap to move, choose one tap, confirmation or disabled. With confirmation, tap the highlighted tile again within 1.8 seconds. Use Confirmation ring to change its appearance.
+## Online mode and account
+Enable Play → Online mode for network features. Open Settings → Manage website account for the official website. Never share passwords in reports.
+## Game sign-in and chat
+Use Settings → Sign in, chat and character sheet. Signing in on the website alone does not confirm an in-game connection. Check connection status before sharing a character.
+## Browse mods
+Settings → Find and download mods. Check the author, version and dependencies. Filters apply to loaded results. Download, review and confirm import. Mods run code. Only install trusted files.
+## DLC and mods
+Back up first. Put your DLC archive in tome4/dlc and mods in tome4/mod. Open the matching import option in Settings. Select the folder or file requested. Save, exit normally and reopen.
+## Enable or disable mods
+Check Addons in the game main menu. Change one mod at a time. Keep dependencies required by existing saves. If startup fails, try disabling external mods before restoring a backup.
+## Developer tools
+Open Play → Developer tools. Back up before using debug features. They can affect progress and achievements. Local settings do not grant online account privileges.
+## Skill buttons
+Play → Skills and shortcuts. Select or create a bar. Set columns for vertical scrolling or rows for horizontal scrolling (1–12). Add skills, panel buttons and mouse actions together. Tap to use or hold a skill to inspect it. Old grids keep their scroll direction. Hide or move the grip in bar settings.
+Use Play to show the skill bar. Match each button to a game hotkey and assign the talent in the game. Changing the label alone does not change the binding.
+## Recover hidden controls
+Tap Show where you tapped Hide, or use Play → Toggle shortcuts. Restore individual controls from the panel editor.
+## Edit in place
+Open Layout → Edit panel. Drag to move, tap to edit. Tap Save to save or Cancel to cancel. Controls stay fixed during play.
+## Button labels
+Tap a control in the editor to change its text. Use short labels on small buttons. Menu language changes preserve custom names.
+## Direct touch and trackpad
+Switch in Play. In trackpad mode slide to move the cursor, tap to left-click, tap with two fingers to right-click and swipe vertically with two fingers to scroll. Double-tap and hold the second tap to drag.
+## Movement
+Use Play to switch between joystick and D-pad. Push toward a direction and release to stop. Adjust the control in Layout → Edit panel.
+## Two-finger gestures
+In direct touch, move two fingers together to pan. Lift both before pinching to zoom. Adjust sensitivity and threshold in Layout → Two-finger gestures. Center camera returns to your character without resetting zoom.
+## Custom keys
+Add a button in the panel editor, choose a key and modifiers, then adjust its size, color and opacity. Save and test it outside the editor.
+## Scrolling shortcuts
+Edit a shortcut strip in the panel editor. Adjust its width and height, then add keys. Swipe sideways to browse and tap to activate.
+## Display and permissions
+Layout → Resolution & display adjusts the game area and UI scale. Leave room for rounded corners. For shared storage access see Settings → Permissions & storage.
+## Mouse buttons
+Show mouse buttons in Play. Left, middle, right and wheel controls work separately. On the trackpad hold a button and move the pointer with another finger.
+## Files and reports
+Check Settings → Permissions & storage for the active folder. Use Settings → View and export error reports after a problem. Note what you did and review the file before sharing.
+## Keyboard
+Open Play → English keyboard for game keys. For text, focus a game field first and choose System keyboard. Esc cancels and Enter confirms in most dialogs.
+## Panels and colors
+Layout → My panels lets you switch, copy or rename layouts. Copy a panel before experimenting. Edit individual button colors and opacity in Edit panel.
+## Transfer and restore
+Save and exit before copying files. In Settings → Back up and transfer, export saves and panels. Keep a separate copy. On the new device install matching game files and dependencies, then import and check the character before deleting any backup.

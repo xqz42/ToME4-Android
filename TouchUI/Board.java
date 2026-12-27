@@ -108,7 +108,7 @@ final class Board {
         Runnable customize=()->ui.options.keyboardText(id,name,this::draw);
         boolean navigation=id.startsWith("kb")||id.equals("key225")||id.equals("fnKey225")||id.equals("key57");
         TextView v=ui.button(ui.options.text(id,name),height,edit&&!navigation?customize:action);
-        v.setContentDescription("键盘 · "+name);
+        v.setContentDescription(Deep.t("键盘 · ")+name);
         if(edit){
             v.setOnLongClickListener(key->{customize.run();return true;});
             dragKey(v,id,skin);
@@ -172,12 +172,13 @@ final class Board {
     void draw(){
         panel.removeAllViews();lines.clear();
         Line head=row();
-        cap(head,pick==null?"kbCommand":"kbBindKey",pick==null?"指令":"绑定按键",1.6f,!text,()->{text=false;draw();});
-        cap(head,pick==null?"kbType":"kbBindChar",pick==null?"打字":"绑定字符",1.6f,text,()->{text=true;draw();});
+        cap(head,pick==null?"kbCommand":"kbBindKey",pick==null?Deep.t("指令"):Deep.t("绑定按键"),1.6f,!text,()->{text=false;draw();});
+        cap(head,pick==null?"kbType":"kbBindChar",pick==null?Deep.t("打字"):Deep.t("绑定字符"),1.6f,text,()->{text=true;draw();});
         cap(head,extra?"kbABC":"kbFn",extra?"ABC":"Fn / Num",1.7f,extra,()->{extra=!extra;draw();});
-        cap(head,top?"kbBottom":"kbTop",top?"移到底部":"移到顶部",1.65f,false,()->{top=!top;ui.prefs.edit().putBoolean("top",top).apply();draw();});
+        cap(head,top?"kbBottom":"kbTop",top?Deep.t("移到底部"):Deep.t("移到顶部"),1.65f,false,()->{top=!top;ui.prefs.edit().putBoolean("top",top).apply();draw();});
+        if(pick==null)cap(head,"kbSystemIme",new MenuLanguage(ui.game).text("系统输入法"),1.9f,false,()->{close();ui.input();});
         int opacity=ui.prefs.getInt("boardAlpha",95);
-        cap(head,"kbOpacity","透 "+opacity+"%",1.55f,false,()->{
+        cap(head,"kbOpacity",Deep.t("透 ")+opacity+"%",1.55f,false,()->{
             int a=opacity>85?70:opacity>60?45:95;
             panel.getBackground().setAlpha(a*255/100);ui.prefs.edit().putInt("boardAlpha",a).apply();draw();
         });

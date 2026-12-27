@@ -52,12 +52,12 @@ final class PointerSettings {
                     v.draw(c,center-dx,h/2-dy,d,false,255*v.alpha/100);
                     c.restoreToCount(saved);
                     paint.setTextSize(Math.min(w*.034f,u*.27f));paint.setColor(0xffdfeddf);
-                    c.drawText(i==0?"光标":"落点",i*w/2+u*.13f,u*.34f,paint);
+                    c.drawText(i==0?Deep.t("光标"):Deep.t("落点"),i*w/2+u*.13f,u*.34f,paint);
                 }
                 paint.setColor(0xff09141b);c.drawRect(w/2-2,0,w/2+2,h,paint);
             }
         };
-        preview.setContentDescription("左侧预览光标，右侧预览点地光圈");
+        preview.setContentDescription(Deep.t("左侧预览光标，右侧预览点地光圈"));
     }
     static void open(Controls ui,boolean mark){
         new PointerSettings(ui).show(mark?1:0);
@@ -65,7 +65,7 @@ final class PointerSettings {
     private void show(int selected){
         LinearLayout body=ui.style.body(),bar=new LinearLayout(ui.game);
         body.addView(bar,-1,u);
-        String[] names={"光标外观","点地光圈","触控板与鼠标键"};
+        String[] names={Deep.t("光标外观"),Deep.t("点地光圈"),Deep.t("鼠标速度与按键")};
         for(int i=0;i<names.length;i++){
             int k=i;
             TextView b=tabs[i]=new TextView(ui.game);
@@ -78,9 +78,9 @@ final class PointerSettings {
         body.addView(scroll,new LinearLayout.LayoutParams(-1,-2));
         select(selected);
         dialog=new AlertDialog.Builder(ui.game)
-            .setTitle(selected==0?"全屏触控板与光标":"点地二次确认 · 光圈")
-            .setView(body).setPositiveButton("应用",(a,n)->save()).setNegativeButton("取消",null)
-            .setNeutralButton("重置本页",null).show();
+            .setTitle(selected==0?Deep.t("鼠标与光标"):Deep.t("点地二次确认 · 光圈"))
+            .setView(body).setPositiveButton(Deep.t("应用"),(a,n)->save()).setNegativeButton(Deep.t("取消"),null)
+            .setNeutralButton(Deep.t("重置本页"),null).show();
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
             if(page<2)styles[page]=new PointerStyle(page==1);
             else{speed=acceleration=keySize=100;keys=false;}
@@ -89,7 +89,7 @@ final class PointerSettings {
     }
     private void select(int n){
         page=n;
-        if(dialog!=null)dialog.setTitle(n==1?"点地二次确认 · 光圈":"全屏触控板与光标");
+        if(dialog!=null)dialog.setTitle(n==1?Deep.t("点地二次确认 · 光圈"):Deep.t("鼠标与光标"));
         for(int i=0;i<tabs.length;i++){
             tabs[i].setSelected(i==n);
             tabs[i].setTextColor(i==n?0xff142329:0xffd9e7eb);
@@ -102,9 +102,9 @@ final class PointerSettings {
         scroll.post(()->scroll.scrollTo(0,0));
     }
     private void appearance(PointerStyle v){
-        String title=v.mark?"光圈":"光标";
+        String title=v.mark?Deep.t("光圈"):Deep.t("光标");
         LinearLayout icons=new LinearLayout(ui.game);
-        String[] names=v.mark?PointerStyle.MARKS:PointerStyle.CURSORS;
+        String[] names=(v.mark?PointerStyle.MARKS:PointerStyle.CURSORS).clone();for(int i=0;i<names.length;i++)names[i]=Deep.t(names[i]);
         Runnable refresh=()->{preview.invalidate();for(int i=0;i<icons.getChildCount();i++)icons.getChildAt(i).invalidate();};
         for(int i=0;i<names.length;i++){
             int index=i;
@@ -128,7 +128,7 @@ final class PointerSettings {
                     c.drawText(names[index],w/2,h*.90f,paint);
                 }
             };
-            button.setContentDescription(title+"样式 · "+names[i]);button.setSelected(i==v.shape);
+            button.setContentDescription(title+" · "+Deep.t("样式 · ")+names[i]);button.setSelected(i==v.shape);
             button.setOnClickListener(b->{
                 v.shape=index;
                 for(int j=0;j<icons.getChildCount();j++)icons.getChildAt(j).setSelected(j==index);
@@ -138,38 +138,36 @@ final class PointerSettings {
         }
         fields.addView(icons,-1,Math.round(1.29f*u));
         int[] rgb={v.color};
-        ui.style.colors(fields,rgb,1,()->{v.color=rgb[0];refresh.run();},new String[]{title+"颜色"},
+        ui.style.colors(fields,rgb,1,()->{v.color=rgb[0];refresh.run();},new String[]{title+" · "+Deep.t("颜色")},
             new int[]{v.mark?PointerStyle.GOLD:PointerStyle.ICE});
-        ui.deck.slider(fields,title+"大小",60,v.mark?160:220,v.size,i->{v.size=i;preview.invalidate();});
-        ui.deck.slider(fields,title+"不透明度",v.mark?0:20,100,v.alpha,i->{v.alpha=i;preview.invalidate();});
-        ui.deck.slider(fields,"线条粗细",60,160,v.stroke,i->{v.stroke=i;refresh.run();});
+        ui.deck.slider(fields,title+" · "+Deep.t("大小"),60,v.mark?160:220,v.size,i->{v.size=i;preview.invalidate();});
+        ui.deck.slider(fields,title+" · "+Deep.t("不透明度"),v.mark?0:20,100,v.alpha,i->{v.alpha=i;preview.invalidate();});
+        ui.deck.slider(fields,Deep.t("线条粗细"),60,160,v.stroke,i->{v.stroke=i;refresh.run();});
         if(v.mark){
-            ui.deck.slider(fields,"停留时间",200,1800,v.time," ms",i->v.time=i);
+            ui.deck.slider(fields,Deep.t("停留时间"),200,1800,v.time," ms",i->v.time=i);
             CheckBox ticks=new CheckBox(ui.game);
-            ticks.setText("显示四向刻线");ticks.setChecked(v.ticks);
+            ticks.setText(Deep.t("显示四向刻线"));ticks.setChecked(v.ticks);
             ticks.setOnCheckedChangeListener((button,on)->{v.ticks=on;refresh.run();});
             fields.addView(ticks);
         }
         TextView hint=new TextView(ui.game);
-        hint.setText(v.mark?"第一次点空地时显示。1.8 秒内再点同一格才移动。0% 仅隐藏光圈。":
-                "箭头、手形、笔尖和剑尖以尖端定位。十字和圆点以中心定位。");
+        hint.setText(v.mark?Deep.t("第一次点空地时显示。1.8 秒内再点同一格才移动。0% 仅隐藏光圈。"):
+                Deep.t("箭头、手形、笔尖和剑尖以尖端定位。十字和圆点以中心定位。"));
         fields.addView(hint);
     }
     private void pad(){
-        ui.deck.slider(fields,"灵敏度",20,250,speed,i->speed=i);
-        ui.deck.slider(fields,"鼠标加速度",0,200,acceleration,i->acceleration=i);
-        CheckBox enable=new CheckBox(ui.game);
-        enable.setText("显示独立鼠标键");enable.setChecked(keys);
-        enable.setOnCheckedChangeListener((button,on)->keys=on);fields.addView(enable);
-        ui.deck.slider(fields,"鼠标键整体大小",60,160,keySize,i->keySize=i);
+        ui.deck.slider(fields,Deep.t("灵敏度"),20,250,speed,i->speed=i);
+        ui.deck.slider(fields,Deep.t("鼠标加速度"),0,200,acceleration,i->acceleration=i);
+        ui.deck.slider(fields,Deep.t("鼠标键整体大小"),60,160,keySize,i->keySize=i);
     }
     private void save(){
         SharedPreferences.Editor e=ui.prefs.edit();
         for(PointerStyle v:styles)v.save(e);
         if(speed!=ui.pointer.speed())e.putInt("padSpeed",speed);
         if(acceleration!=ui.prefs.getInt("padAccel",100))e.putInt("padAccel",acceleration);
-        if(keys!=ui.pointer.active())e.putBoolean("mouse",keys);
+
         if(keySize!=ui.pointer.scale())e.putInt("mouseSize",keySize);
         e.apply();ui.render();
     }
 }
+

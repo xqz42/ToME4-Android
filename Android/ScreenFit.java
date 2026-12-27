@@ -40,37 +40,11 @@ final class ScreenFit {
         return new DisplayPlan(w,h,m.density,tablet,mode);
     }
 
-    // Use the actual window on split screens and re-read physical cutouts
-    // after rotation. Navigation bars and the IME are transient, not cutouts.
+    // Use the actual window on split screens. The immersive game viewport
+    // spans the full window; cutout handling belongs to individual controls.
     static ScreenArea bounds(Activity a,int w,int h,WindowInsets insets){
-        int left=0,right=0,top=0,bottom=0,radius=0;
-        if(insets==null&&Build.VERSION.SDK_INT>=30)
-            insets=a.getWindowManager().getCurrentWindowMetrics().getWindowInsets();
-        if(insets!=null&&Build.VERSION.SDK_INT>=28){
-            android.view.DisplayCutout cut=insets.getDisplayCutout();
-            if(cut!=null){
-                left=cut.getSafeInsetLeft();right=cut.getSafeInsetRight();
-                top=cut.getSafeInsetTop();bottom=cut.getSafeInsetBottom();
-                if(Build.VERSION.SDK_INT>=30){
-                    android.graphics.Insets waterfall=cut.getWaterfallInsets();
-                    left=Math.max(left,waterfall.left);right=Math.max(right,waterfall.right);
-                    top=Math.max(top,waterfall.top);bottom=Math.max(bottom,waterfall.bottom);
-                }
-            }
-            if(Build.VERSION.SDK_INT>=31)radius=Corners.radius(insets);
-        }
         return new ScreenArea(w,h,a.getResources().getDisplayMetrics().density,
-            a.getResources().getConfiguration().smallestScreenWidthDp>=600,radius,left,top,right,bottom);
-    }
-    private static class Corners {
-        static int radius(WindowInsets insets){
-            int max=0;
-            for(int pos=0;pos<4;pos++){
-                android.view.RoundedCorner c=insets.getRoundedCorner(pos);
-                if(c!=null)max=Math.max(max,c.getRadius());
-            }
-            return max;
-        }
+            a.getResources().getConfiguration().smallestScreenWidthDp>=600,0,0,0,0,0);
     }
 
     ScreenFit(Activity a){

@@ -115,8 +115,51 @@ static const Rule patches[]={
 #include "mobile_rules.inc"
 };
 static SDL_atomic_t relay,mapReady,moveBudget;
+/* Keep the UI owner alive until SDL joins. An old Activity must never
+ * release a newer one. Callers hold only a local reference during dispatch. */
+static SDL_SpinLock window_lock;
+static jobject window_owner;
+JNIEXPORT void JNICALL Java_org_tome_mobilelab_Game_bindGameWindow(JNIEnv *env,jobject self,jboolean attach){
+    jobject replacement=attach?(*env)->NewGlobalRef(env,self):NULL;
+    if(attach&&!replacement)return;
+    SDL_AtomicLock(&window_lock);
+    jobject old=window_owner;
+    if(attach||(*env)->IsSameObject(env,old,self))window_owner=replacement;
+    else old=NULL;
+    SDL_AtomicUnlock(&window_lock);
+    if(old)(*env)->DeleteGlobalRef(env,old);
+}
+static jobject mobile_game_window(JNIEnv *env){
+    SDL_AtomicLock(&window_lock);
+    jobject local=window_owner?(*env)->NewLocalRef(env,window_owner):NULL;
+    SDL_AtomicUnlock(&window_lock);
+    return local;
+}
 #include "skill-icons.h"
 #include "PlayerPanel.h"
+static int call_android_ui(lua_State*,const char*);
+static int sheet_route(lua_State *L){
+ const char *methods[]={"leaveClassic","enterClassic","openTalentSheet"};
+ int index=luaL_checkint(L,1);
+ return index>=0 && index<=2 ? call_android_ui(L,methods[index]) : 0;
+}
+static int bag_sizes(lua_State *L){
+ JNIEnv *env=SDL_AndroidGetJNIEnv();
+ int packed=25700;
+ if(env && (*env)->PushLocalFrame(env,4)==0){
+    jobject a=mobile_game_window(env);
+    jclass c=a?(*env)->GetObjectClass(env,a):NULL;
+    jmethodID m=c?(*env)->GetMethodID(env,c,"inventorySizes","()I"):NULL;
+    if(m)packed=(*env)->CallIntMethod(env,a,m);
+    if((*env)->ExceptionCheck(env)){
+        (*env)->ExceptionDescribe(env);(*env)->ExceptionClear(env);packed=25700;
+    }
+    (*env)->PopLocalFrame(env,NULL);
+ }
+ lua_pushinteger(L,packed>>8);lua_pushinteger(L,packed&255);return 2;
+}
+static int bag_state(lua_State *L){return call_android_ui(L,lua_toboolean(L,1)?"enterBag":"leaveBag");}
+#include "Sheet.h"
 #include "BumpMode.h"
 /* UI -> game: 1 = automatic, otherwise (rows << 8) | size.
  * -1 only reads the last size actually rendered. Never access Lua from UI. */
@@ -286,7 +329,9 @@ void mobile_install_vm(lua_State *L){
     lua_pushcfunction(L,skill_bar); lua_setglobal(L,"__mobileSkillBar");
     skill_publish(0,0,NULL);
     lua_pushcfunction(L,skill_icon); lua_setglobal(L,"__mobileSkillIcon");
+    lua_pushcfunction(L,sheet_route);lua_setglobal(L,"__mobileSheetRoute");lua_pushcfunction(L,bag_sizes);lua_setglobal(L,"__mobileBagSizes");lua_pushcfunction(L,bag_state);lua_setglobal(L,"__mobileBag");lua_pushcfunction(L,sheet_poll);lua_setglobal(L,"__mobileSheet");
     lua_pushcfunction(L,skill_hud); lua_setglobal(L,"__mobileHud");
+    lua_pushcfunction(L,hud_layout_query); lua_setglobal(L,"__mobileHudLayout");
     panel_hide();
     lua_pushcfunction(L,panel_render); lua_setglobal(L,"__mobilePlayerWindow");
     lua_pushcfunction(L,skill_bindings); lua_setglobal(L,"__mobileSkillBindings");
@@ -313,26 +358,36 @@ static int call_android_ui(lua_State *L,const char *method){
     JNIEnv *env=SDL_AndroidGetJNIEnv();
     if(!env || (*env)->PushLocalFrame(env,4)<0)
         return luaL_error(L,"Android UI unavailable");
-    jobject activity=SDL_AndroidGetActivity();
+    jobject activity=mobile_game_window(env);
     jclass cls=activity?(*env)->GetObjectClass(env,activity):NULL;
     jmethodID open=cls?(*env)->GetMethodID(env,cls,method,"()V"):NULL;
     if(open)(*env)->CallVoidMethod(env,activity,open);
     int failed=(*env)->ExceptionCheck(env);
-    if(failed)(*env)->ExceptionClear(env);
+    const char *stage=!activity?"no Game owner":!cls?"class lookup":!open?"method lookup":"Java callback";
+    if(failed){
+        (*env)->ExceptionDescribe(env);
+        (*env)->ExceptionClear(env);
+    }
     (*env)->PopLocalFrame(env,NULL);
-    if(!open || failed)return luaL_error(L,"Unable to open Android UI %s",method);
+    if(!open||failed){
+        __android_log_print(ANDROID_LOG_ERROR,"ToME","UI %s failed: %s",method,stage);
+        return luaL_error(L,"Unable to open Android UI %s (%s)",method,stage);
+    }
     return 0;
 }
 #include "TouchGround.h"
 static int open_official_site(lua_State *L){return call_android_ui(L,"openOfficialAccount");}
 static int open_registration(lua_State *L){return call_android_ui(L,"openOfficialRegistration");}
-static int open_official_mods(lua_State *L){return call_android_ui(L,"openOfficialMods");}
+static int open_official_mods(lua_State *L){
+    const char *action=lua_type(L,1)==LUA_TSTRING?lua_tostring(L,1):NULL;
+    return call_android_ui(L,"openOfficialMods");
+}
 static int write_error(lua_State *L){
     size_t n;
     const char *bytes=luaL_checklstring(L,1,&n);
     JNIEnv *env=SDL_AndroidGetJNIEnv();
     if(!env || n>16*1024*1024 || (*env)->PushLocalFrame(env,8)<0) return 0;
-    jobject activity=SDL_AndroidGetActivity();
+    jobject activity=mobile_game_window(env);
     int count=0;
     if(activity){
         jclass cls=(*env)->GetObjectClass(env,activity);
@@ -367,7 +422,7 @@ int tome_save_checkpoint(const char *path,int operation){
     JNIEnv *env=SDL_AndroidGetJNIEnv();
     if(!env||(*env)->PushLocalFrame(env,8)<0){free(physical);return -1;}
     int result=-1;
-    jobject activity=SDL_AndroidGetActivity();
+    jobject activity=mobile_game_window(env);
     if(activity){
         jclass cls=(*env)->GetObjectClass(env,activity);
         jmethodID method=cls?(*env)->GetMethodID(env,cls,"saveCheckpoint","(Ljava/lang/String;I)I"):NULL;
@@ -459,6 +514,9 @@ int __wrap_luaL_loadfile(lua_State *L,const char *filename){
             } while(0);
             if(!strcmp(p,"mod/class/interface/Combat.lua")){ BUMP_HINT(APPLY_SAVE_SPAN) }
             if(!strcmp(p,"mod/class/uiset/Minimalist.lua")){ BUMP_ICON(APPLY_SAVE_SPAN) }
+            if(!strcmp(p,"mod/dialogs/UseItemDialog.lua")){ MOBILE_ITEM(APPLY_SAVE_SPAN) }
+            if(!strcmp(p,"mod/dialogs/ShowEquipInven.lua")){ MOBILE_BAG(APPLY_SAVE_SPAN) }
+            if(!strcmp(p,"engine/ui/Inventory.lua")){ MOBILE_ROWS(APPLY_SAVE_SPAN) }
             if(!strcmp(p,"mod/class/uiset/Classic.lua")){ BUMP_HELP(APPLY_SAVE_SPAN) }
             if(!strcmp(p,"mod/class/remotedesigner/Main.lua")){ MOBILE_DESIGNER(APPLY_SAVE_SPAN) }
             if(!strcmp(p,"mod/class/Player.lua")){
@@ -504,6 +562,7 @@ int __wrap_luaL_loadfile(lua_State *L,const char *filename){
                 lua_setglobal(L,"__tomeOfficialSite");
             }
 #ifdef MOBILE_SAVE_EDITS
+            if(!strcmp(p,"engine/dialogs/GameMenu.lua")){ MOBILE_MANUAL_SAVE(APPLY_SAVE_SPAN) }
 			if(!strcmp(p,"engine/SavefilePipe.lua")){ MOBILE_SAVE_EDITS(APPLY_SAVE_SPAN) }
             if(!strcmp(p,"mod/class/Game.lua")){ MOBILE_SAVE_PAIR(APPLY_SAVE_SPAN) }
 #endif

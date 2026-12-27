@@ -4,7 +4,7 @@ from zipfile import ZipFile, ZIP_STORED
 
 work = Path("Build/app")
 with ZipFile(work/"base.apk", "a", compression=ZIP_STORED, allowZip64=False) as apk:
-    allowed = {"AndroidManifest.xml", "resources.arsc", "res/drawable/mark.xml", "res/raw/controls.txt",
+    allowed = {"AndroidManifest.xml", "resources.arsc", "res/drawable/mark.xml", "res/raw/controls.txt", "res/raw/controls_en.txt", "res/raw/controls_ja.txt",
                "res/raw/dlc.tsv"}
     if set(apk.namelist()) != allowed or len(apk.namelist()) != len(allowed):
         raise RuntimeError("Unexpected APK resources " + repr(allowed.symmetric_difference(apk.namelist())))

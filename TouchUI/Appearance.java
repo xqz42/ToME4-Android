@@ -37,7 +37,7 @@ final class Appearance {
     }
     static String hex(int rgb){return String.format(Locale.ROOT,"#%06X",rgb&0xffffff);}
     void swatch(Button b,int idx,int color){
-        b.setText((b.getTag() instanceof String?(String)b.getTag():title[idx])+"   "+(color<0?"跟随面板":hex(color)));b.setAllCaps(false);
+        b.setText((b.getTag() instanceof String?(String)b.getTag():Deep.t(title[idx]))+"   "+(color<0?Deep.t("跟随面板"):hex(color)));b.setAllCaps(false);
         GradientDrawable dot=ui.shape(0xff000000|(color<0?vals[idx]:color),0xff999999,8);
         dot.setBounds(0,0,ui.unit/2,ui.unit/2);b.setCompoundDrawables(dot,null,null,null);
     }
@@ -58,17 +58,17 @@ final class Appearance {
                 LinearLayout palette=new LinearLayout(ui.game);box.addView(palette);
                 for(int c:new int[]{0x08141d,0x31445b,0x138580,0x91f6d6,0xf7ca77,0xf08080,0xc3a2ff,0xffffff}){
                     View chip=new View(ui.game);chip.setBackground(ui.shape(c|0xff000000,0xff777777,8));
-                    chip.setContentDescription("颜色 "+hex(c));
+                    chip.setContentDescription(Deep.t("颜色 ")+hex(c));
                     chip.setOnClickListener(z->value.setText(hex(c)));
                     palette.addView(chip,new LinearLayout.LayoutParams(0,ui.unit,1));
                 }
                 Runnable refresh=()->{swatch(btn,idx,data[idx]);update.run();};
-                AlertDialog dlg=new AlertDialog.Builder(ui.game).setTitle(labels==null?title[idx]:labels[idx]).setView(box)
-                    .setNeutralButton(defaults==null?"跟随面板":"默认",(d,n)->{data[idx]=defaults==null?-1:defaults[idx];refresh.run();})
+                AlertDialog dlg=new AlertDialog.Builder(ui.game).setTitle(labels==null?Deep.t(title[idx]):labels[idx]).setView(box)
+                    .setNeutralButton(defaults==null?Deep.t("跟随面板"):Deep.t("默认"),(d,n)->{data[idx]=defaults==null?-1:defaults[idx];refresh.run();})
                     .setNegativeButton("取消",null).setPositiveButton("确定",null).show();
                 dlg.getButton(-1).setOnClickListener(z->{
                     String s=value.getText().toString().trim();
-                    if(!s.matches("#?[a-fA-F0-9]{6}")){value.setError("请输入六位十六进制颜色");return;}
+                    if(!s.matches("#?[a-fA-F0-9]{6}")){value.setError(Deep.t("请输入六位十六进制颜色"));return;}
                     data[idx]=Integer.parseInt(s.replace("#",""),16);refresh.run();dlg.dismiss();
                 });
             });
@@ -76,7 +76,7 @@ final class Appearance {
     }
     void open(){
         LinearLayout all=body(),b=body();
-        TextView preview=ui.button("探索    Z",ui.unit,()->{});all.addView(preview);
+        TextView preview=ui.button(Deep.t("探索    Z"),ui.unit,()->{});all.addView(preview);
         ScrollView sc=new ScrollView(ui.game);sc.addView(b);all.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
         Runnable sample=()->{
             int h=ui.unit*vals[6]/100;
@@ -84,18 +84,18 @@ final class Appearance {
             apply(preview,h,null,false);preview.setAlpha(vals[7]/100f);
         };
         sample.run();
-        Button presets=new Button(ui.game);presets.setText("配色预设   /   自定义颜色");b.addView(presets);
+        Button presets=new Button(ui.game);presets.setText(Deep.t("配色预设   /   自定义颜色"));b.addView(presets);
         colors(b,vals,4,sample);
-        presets.setOnClickListener(v->new AlertDialog.Builder(ui.game).setTitle("选择配色").setItems(
-            new String[]{"古铜","松石","暮紫","高对比","羊皮纸"},(d,i)->{
+        presets.setOnClickListener(v->new AlertDialog.Builder(ui.game).setTitle(Deep.t("选择配色")).setItems(
+            new String[]{Deep.t("古铜"),Deep.t("松石"),Deep.t("暮紫"),Deep.t("高对比"),Deep.t("羊皮纸")},(d,i)->{
                 System.arraycopy(themes[i],0,vals,0,4);
                 for(int j=0;j<4;j++)swatch((Button)b.getChildAt(j+1),j,vals[j]);sample.run();
             }).show());
         for(int i=4;i<key.length;i++){
-            int k=i;ui.deck.slider(b,title[i],min[i],max[i],vals[i],n->{vals[k]=n;sample.run();});
+            int k=i;ui.deck.slider(b,Deep.t(title[i]),min[i],max[i],vals[i],n->{vals[k]=n;sample.run();});
         }
-        ui.deck.slider(b,"键盘不透明度",25,100,ui.prefs.getInt("boardAlpha",95),n->b.setTag(n));
-        AlertDialog dlg=new AlertDialog.Builder(ui.game).setTitle("外观 · "+ui.deck.name(ui.deck.slot)).setView(all)
+        ui.deck.slider(b,Deep.t("键盘不透明度"),25,100,ui.prefs.getInt("boardAlpha",95),n->b.setTag(n));
+        AlertDialog dlg=new AlertDialog.Builder(ui.game).setTitle(Deep.t("外观 · ")+ui.deck.name(ui.deck.slot)).setView(all)
             .setNegativeButton("取消",null).setPositiveButton("应用",(d,n)->{
                 android.content.SharedPreferences.Editor ed=ui.prefs.edit();
                 for(int i=0;i<key.length;i++)ed.putInt(prefix()+key[i],vals[i]);

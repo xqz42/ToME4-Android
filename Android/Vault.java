@@ -64,10 +64,16 @@ final class Vault {
         require(a.length()<=4096,"面板按键过多");
         for(int j=0;j<a.length();j++){
             JSONArray row=a.getJSONArray(j);
-            boolean current=row.length()==15&&row.get(14) instanceof Integer&&row.getInt(14)==2;
+            boolean current=(row.length()==15||row.length()==18||row.length()==19)&&row.get(14) instanceof Integer&&row.getInt(14)==2;
             require(row.length()==10||row.length()==13||((row.length()==14||current)&&row.get(13) instanceof Boolean),"不支持的按钮格式");
             require(row.get(8) instanceof Number&&row.getDouble(8)==Math.rint(row.getDouble(8))&&
                 (current?row.getDouble(8)>=40&&row.getDouble(8)<=570:row.getDouble(8)>=75&&row.getDouble(8)<=300),"按键宽度无效");
+            if(row.length()==19)require(row.get(18) instanceof Integer&&row.getInt(18)>=1&&row.getInt(18)<=5,"Invalid mouse action");
+            if(row.length()>=18){
+                for(int n=15;n<18;n++)require(row.get(n) instanceof Integer,"Invalid button style");
+                int r=row.getInt(15),s=row.getInt(16),f=row.getInt(17);
+                require(r>=-1&&r<=50&&s>=-1&&s<=8&&(f==-1||f>=60&&f<=160),"Invalid button style");
+            }
             Deck.Item b=new Deck.Item(row);
             require(b.label.length()<=64&&b.code>0&&b.code<Board.names.length&&Board.names[b.code]!=null
                 &&(b.mods&~1345)==0&&b.group>=0&&b.group<=2&&b.x>=0&&b.x<=1&&b.y>=0&&b.y<=1
@@ -87,10 +93,11 @@ final class Vault {
             }
             String t=a.getString(0);Object value;
             if(key.matches("pad|skills|left|hidden|safe|top|mouse|arrow|trackpad")
-                    ||scoped&&(key.equals("initialized")||key.equals("gridDefined")||key.equals("skillImages")||key.matches("hide-(keyboard|center|touchMode)")
+                    ||key.matches("hud(Log|Effects|Actor)Visible")
+                    ||scoped&&(key.equals("initialized")||key.equals("gridDefined")||key.equals("stripVisibilityMigrated")||key.equals("skillsInitialized")||key.equals("skillImages")||key.matches("hide-(keyboard|center|touchMode)")
                         ||key.startsWith("blank-")&&TouchOptions.captionId(key.substring(6)))){
                 require("bool".equals(t)&&a.get(1) instanceof Boolean,"开关格式错误");value=a.getBoolean(1);
-            }else if(key.matches("(menu|keyboard|center|eye|touchMode)[XY]|m[xy][0-5]")){
+            }else if(key.matches("(menu|keyboard|center|eye|touchMode)[XY]|m[xy][0-6]")){
                 double n=a.getDouble(1);require("float".equals(t)&&a.get(1) instanceof Number&&n>=0&&n<=1,"位置无效");value=(float)n;
             }else if(scoped&&key.startsWith("keyStyle-")){
                 String code=key.substring(9);
@@ -104,7 +111,7 @@ final class Vault {
             }else if(key.matches("entryStyle-(menu|keyboard|center|eye|touchMode)")){
                 require("str".equals(t)&&a.get(1) instanceof String,"悬浮按钮格式错误");
                 TouchOptions.parse(a.getString(1));value=a.getString(1);
-            }else if(key.matches("mouseKey[0-5]|move-[1-9][0-9]{0,7}|strips-[1-9][0-9]{0,7}|deck-v1-[1-9][0-9]{0,7}|name-[1-9][0-9]{0,7}|panels")){
+            }else if(key.matches("mouseKey[0-6]|move-[1-9][0-9]{0,7}|strips-[1-9][0-9]{0,7}|deck-v1-[1-9][0-9]{0,7}|name-[1-9][0-9]{0,7}|panels")){
                 require("str".equals(t)&&a.get(1) instanceof String,"面板格式错误");
                 String v=a.getString(1);if(key.startsWith("deck-"))layout(v);
                 if(key.startsWith("strips-"))Strips.parse(v);
@@ -131,11 +138,20 @@ final class Vault {
                 else if(scoped&&key.equals("skillIconSize")){min=SkillBar.MIN;max=SkillBar.MAX;}
                 else if(scoped&&key.equals("skillIconRows")){min=1;max=SkillBar.ROWS;}
                 else if(scoped&&key.equals("gameHudHidden")){min=0;max=511;}
+                else if(scoped&&key.matches("hud(Log|Effects|Actor)(Width|Height)")){min=10;max=100;}
+                else if(key.matches("hud(Log|Effects|Actor)(Scale|Alpha|X|Y)")){
+                    String field=key.substring(key.lastIndexOf("Scale")>=0?key.lastIndexOf("Scale"):
+                        key.lastIndexOf("Alpha")>=0?key.lastIndexOf("Alpha"):
+                        key.lastIndexOf("X")>=0?key.lastIndexOf("X"):key.lastIndexOf("Y"));
+                    if(field.equals("Scale")){min=50;max=200;}
+                    else if(field.equals("Alpha")){min=10;max=100;}
+                    else {min=0;max=10000;}
+                }
                 else if(scoped&&key.matches("playerWindow(Mode|Split)")){min=0;max=1;}
-                else if(scoped&&key.matches("playerWindow(Life|Resource|Portrait)?Scale")){min=50;max=220;}
-                else if(scoped&&key.matches("playerWindow(Life|Resource|Portrait)?Alpha")){min=10;max=100;}
-                else if(scoped&&key.matches("playerWindow(Life|Resource|Portrait)?[XY]")){min=0;max=10000;}
-                else if(scoped&&key.matches("playerWindow((Life|Resource|Portrait)?Tint|Bars)")){min=0;max=0xffffff;}
+                else if(scoped&&key.matches("playerWindow(Life|Resource|Portrait|Map|Tools)?Scale")){min=50;max=220;}
+                else if(scoped&&key.matches("playerWindow(Life|Resource|Portrait|Map|Tools)?Alpha")){min=10;max=100;}
+                else if(scoped&&key.matches("playerWindow(Life|Resource|Portrait|Map|Tools)?[XY]")){min=0;max=10000;}
+                else if(scoped&&key.matches("playerWindow((Life|Resource|Portrait|Map|Tools)?Tint|Bars)")){min=0;max=0xffffff;}
                 else if(scoped&&key.matches("entryWidth-(menu|keyboard|center|eye|touchMode)")){min=40;max=320;}
                 else if(key.equals("padAccel")){min=0;max=200;}
                 else if(key.equals("cursorColor")){min=0;max=0xffffff;}

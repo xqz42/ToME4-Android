@@ -36,27 +36,27 @@ final class SkillIcons {
     void publish(){
         int mask=ui.prefs.getInt("gameHudHidden",1);
         // Keep an accessible bar if the panel, its skills or mirroring is hidden.
-        if((requested[0]|requested[1]|requested[2])==0)mask&=~1;
+        if(!ui.prefs.getBoolean("hidden",false)&&(requested[0]|requested[1]|requested[2])==0)mask&=~1;
         Game.skillLayout(mask,requested[0],requested[1],requested[2]);
     }
     interface Pick {void accept(int code,int mods);}
     void pick(Pick action){
         String[] pages=new String[MODS.length];
         for(int i=0;i<MODS.length;i++)
-            pages[i]="第 "+(i+1)+" 组    "+Board.binding(30,MODS[i])+"  至  "+Board.binding(46,MODS[i]);
-        new android.app.AlertDialog.Builder(ui.game).setTitle("选择游戏技能键组")
+            pages[i]=Deep.t("第 ")+(i+1)+Deep.t(" 组    ")+Board.binding(30,MODS[i])+Deep.t("  至  ")+Board.binding(46,MODS[i]);
+        new android.app.AlertDialog.Builder(ui.game).setTitle(Deep.t("选择游戏技能键组"))
             .setItems(pages,(d,index)->{
                 String[] keys=new String[12];
                 for(int j=0;j<keys.length;j++)
-                    keys[j]=Board.binding(Board.symbols[j],MODS[index])+"     ·     默认技能位 "+(index*12+j+1);
-                new android.app.AlertDialog.Builder(ui.game).setTitle("选择按键 · 以游戏实际绑定为准")
+                    keys[j]=Board.binding(Board.symbols[j],MODS[index])+Deep.t("     ·     默认技能位 ")+(index*12+j+1);
+                new android.app.AlertDialog.Builder(ui.game).setTitle(Deep.t("选择按键 · 以游戏实际绑定为准"))
                     .setItems(keys,(v,j)->action.accept(Board.symbols[j],MODS[index]))
                     .setNegativeButton("返回",(v,n)->pick(action)).show();
             }).setNegativeButton("取消",null).show();
     }
     boolean empty(int digit){return enabled&&active&&states[digit]==EMPTY;}
 
-    private static Bitmap decode(byte[] png){
+    static Bitmap decode(byte[] png){
         if(png.length==0)return null;
         BitmapFactory.Options opt=new BitmapFactory.Options();
         opt.inJustDecodeBounds=true;
@@ -78,8 +78,12 @@ final class SkillIcons {
             if(png!=null)images[digit]=decode(png);
             states[digit]=state;
         }
-        for(int i=0;i<ui.layer.getChildCount();i++){
-            View v=ui.layer.getChildAt(i);
+        refresh(ui.layer,digit);
+    }
+    private void refresh(android.view.ViewGroup parent,int digit){
+        for(int i=0;i<parent.getChildCount();i++){
+            View v=parent.getChildAt(i);
+            if(v instanceof android.view.ViewGroup)refresh((android.view.ViewGroup)v,digit);
             if(v instanceof Key&&(digit==0||((Key)v).digit==digit))v.invalidate();
         }
     }

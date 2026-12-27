@@ -24,7 +24,7 @@ final class MousePad implements TrackpadGesture.Sink {
     int speed(){return ui.prefs.getInt("padSpeed",ui.prefs.getInt("mouseSpeed",100));}
     int scale(){return ui.prefs.getInt("mouseSize",100);}
     // IDs 1..5 retain their layout coordinates and labels in existing backups.
-    static final String[] labels={"","左","中","右","滚↑","滚↓"};
+    static final String[] labels={"","左","中","右","滚↑","滚↓","↕"};
     int cursorSize;
     static class Key {
         int size=100,alpha=83,width=100;
@@ -46,8 +46,12 @@ final class MousePad implements TrackpadGesture.Sink {
         }
     }
     Key config(int i){
-        try{return new Key(labels[i],ui.prefs.getString("mouseKey"+i,""));}
-        catch(Exception e){return new Key(labels[i]);}
+        try{return new Key(Deep.t(labels[i]),ui.prefs.getString("mouseKey"+i,""));}
+        catch(Exception e){
+            Key k=new Key(Deep.t(labels[i]));
+            if(i==6){k.visible=false;k.width=72;}
+            return k;
+        }
     }
     void toggleMode(){
         boolean next=!relative();
@@ -55,46 +59,105 @@ final class MousePad implements TrackpadGesture.Sink {
         ui.prefs.edit().putBoolean("trackpad",next).apply();
         ui.render();
         if(next){position(x,y);ui.mouse(0,2,x,y);}
-        ui.note(next?"全屏触控板 · 单指移光标，双指轻点右键":"直接触屏 · 双指移动和缩放视角");
+        ui.note(Deep.t(next?"鼠标 · 单指移动光标，双指轻点右键":"触屏 · 双指移动和缩放视角"));
+    }
+    void saveKey(int id,Key key,SharedPreferences.Editor edit){
+        boolean any=false;
+        for(int i=1;i<=6;i++){
+            Key k=i==id?key:config(i);
+            if(!active()&&i!=id)k.visible=false;
+            if(i==id||!active())edit.putString("mouseKey"+i,k.pack());
+            any|=k.visible;
+        }
+        edit.putBoolean("mouse",any).apply();ui.render();
+    }
+    int height(int id,Key k,int base){
+        return id==6?Math.min(ui.deck.h,base*k.size*3/100):Math.min(ui.deck.h/3,base*k.size/100);
     }
     void customize(int i){
         Key k=config(i);
         int base=ui.unit*scale()/100;
-        float[] point=anchor(i,Math.min(ui.deck.w,base*k.width/100),Math.min(ui.deck.h/3,base*k.size/100));
+        k.visible=active()&&k.visible;
+        float[] point=anchor(i,Math.min(ui.deck.w,base*k.width/100),height(i,k,base));
         boolean[] moved={false};
         LinearLayout box=ui.style.body();EditText text=new EditText(ui.game);text.setText(k.label);text.setSingleLine();
         text.setSelectAllOnFocus(true);
         text.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});
         box.addView(text);
-        CheckBox show=new CheckBox(ui.game);show.setChecked(k.visible);show.setText("显示此控件");box.addView(show);
-        ui.deck.slider(box,"高度",55,200,k.size,n->k.size=n);
-        ui.deck.slider(box,"宽度",35,500,k.width,n->k.width=n);
-        ui.deck.slider(box,"不透明度",10,100,k.alpha,n->k.alpha=n);
+        CheckBox show=new CheckBox(ui.game);show.setChecked(k.visible);show.setText(Deep.t("显示此控件"));box.addView(show);
+        ui.deck.slider(box,Deep.t("高度"),55,200,k.size,n->k.size=n);
+        ui.deck.slider(box,Deep.t("宽度"),35,500,k.width,n->k.width=n);
+        ui.deck.slider(box,Deep.t("不透明度"),10,100,k.alpha,n->k.alpha=n);
         ui.style.colors(box,k.rgb,3,()->{});
         ui.deck.position(box,point[0],point[1],(x,y)->{point[0]=x;point[1]=y;moved[0]=true;});
         ScrollView sc=new ScrollView(ui.game);sc.addView(box);
-        AlertDialog dialog=new AlertDialog.Builder(ui.game).setTitle("自定义 · "+labels[i]).setView(sc)
-            .setNeutralButton("恢复默认",(d,n)->{ui.prefs.edit().remove("mouseKey"+i).remove("mx"+i).remove("my"+i).apply();ui.render();})
-            .setPositiveButton("应用",(d,n)->{
+        AlertDialog dialog=new AlertDialog.Builder(ui.game).setTitle(Deep.t("自定义 · ")+Deep.t(i==6?"滚轮滑块":labels[i])).setView(sc)
+            .setNeutralButton(Deep.t("恢复默认"),(d,n)->{Key reset=new Key(Deep.t(labels[i]));if(i==6)reset.width=72;reset.visible=k.visible;saveKey(i,reset,ui.prefs.edit().remove("mx"+i).remove("my"+i));})
+            .setPositiveButton(Deep.t("应用"),(d,n)->{
                 k.label=text.getText().toString().trim();k.visible=show.isChecked();
                 SharedPreferences.Editor e=ui.prefs.edit().putString("mouseKey"+i,k.pack());
                 if(moved[0])e.putFloat("mx"+i,point[0]).putFloat("my"+i,point[1]);
-                e.apply();ui.render();
-            }).setNegativeButton("取消",null).create();
+                saveKey(i,k,e);
+            }).setNegativeButton(Deep.t("取消"),null).create();
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);dialog.show();
     }
     void menu(){
-        new AlertDialog.Builder(ui.game).setTitle("鼠标按键").setItems(new String[]{"分别移动鼠标键","左键","中键","右键","向上滚动","向下滚动","复位按键位置"},(d,i)->{
-            if(i==0){
-                ui.deck.begin();
-                if(!active()){ui.prefs.edit().putBoolean("mouse",true).apply();ui.render();}
+        String[] names={"左键","中键","右键","向上滚动","向下滚动","滚轮滑块"};
+        LinearLayout body=ui.style.body();
+        TextView hint=new TextView(ui.game);hint.setText(Deep.t("勾选显示，拖动滑块上下滚动"));body.addView(hint);
+        ScrollView scroll=new ScrollView(ui.game);scroll.addView(body);
+        AlertDialog dialog=new AlertDialog.Builder(ui.game).setTitle(Deep.t("鼠标按键")).setView(scroll)
+            .setNegativeButton(Deep.t("关闭"),null).create();
+        for(int n=1;n<=names.length;n++){
+            int id=n;LinearLayout row=new LinearLayout(ui.game);
+            CheckBox check=new CheckBox(ui.game);check.setText(Deep.t(names[n-1]));
+            check.setChecked(active()&&config(id).visible);
+            check.setOnCheckedChangeListener((v,on)->{Key k=config(id);k.visible=on;saveKey(id,k,ui.prefs.edit());});
+            row.addView(check,new LinearLayout.LayoutParams(0,-2,1));
+            Button edit=new Button(ui.game);edit.setText(Deep.t("调整"));
+            edit.setOnClickListener(v->{dialog.dismiss();customize(id);});
+            row.addView(edit);body.addView(row);
+        }
+        dialog.show();
+    }
+    void wheelSlider(int base){
+        Key k=config(6);if(!k.visible)return;
+        int w=Math.min(ui.deck.w,base*k.width/100),h=height(6,k,base);
+        int thumb=Math.max(1,Math.min(h/2,Math.min(w,base)));
+        FrameLayout rail=new FrameLayout(ui.game);
+        int bg=k.rgb[0]<0?ui.style.vals[0]:k.rgb[0],edge=k.rgb[1]<0?ui.style.vals[1]:k.rgb[1];
+        rail.setBackground(ui.shape(0xc0000000|bg,0xff000000|edge,thumb/3));
+        rail.setAlpha(k.alpha/100f);rail.setContentDescription(Deep.t("滚轮滑块"));
+        TextView grip=ui.button(k.label,thumb,()->{});
+        grip.setClickable(false);grip.setAlpha(1);ui.style.apply(grip,thumb,k.rgb,false);
+        TouchOptions.fit(grip,w,thumb,.65f);
+        rail.addView(grip,new FrameLayout.LayoutParams(w,thumb,Gravity.CENTER));
+        rail.setOnTouchListener(new View.OnTouchListener(){
+            int owner=-1;float last,carry;
+            public boolean onTouch(View v,MotionEvent e){
+                int a=e.getActionMasked();
+                if(a==MotionEvent.ACTION_DOWN){
+                    owner=e.getPointerId(0);last=e.getY();carry=0;
+                    grip.animate().cancel();ui.style.apply(grip,thumb,k.rgb,true);
+                }
+                int idx=e.findPointerIndex(owner);
+                if(a==MotionEvent.ACTION_CANCEL||a==MotionEvent.ACTION_UP||idx<0||
+                    (a==MotionEvent.ACTION_POINTER_UP&&e.getActionIndex()==idx)){
+                    owner=-1;carry=0;ui.style.apply(grip,thumb,k.rgb,false);
+                    grip.animate().translationY(0).setDuration(110).start();return true;
+                }
+                float y=e.getY(idx),limit=(h-thumb)*.5f;
+                grip.setTranslationY(Math.max(-limit,Math.min(limit,y-h*.5f)));
+                if(a==MotionEvent.ACTION_MOVE){
+                    carry+=last-y;last=y;
+                    float step=Math.max(10,ui.unit*.32f);
+                    int ticks=(int)(carry/step);
+                    if(ticks!=0){scroll(Math.max(-12,Math.min(12,ticks)));carry-=ticks*step;}
+                }
+                return true;
             }
-            else if(i==6){
-                android.content.SharedPreferences.Editor e=ui.prefs.edit();
-                for(int n=1;n<6;n++)e.remove("mx"+n).remove("my"+n);
-                e.apply();ui.render();
-            }else customize(i);
-        }).setNegativeButton("关闭",null).show();
+        });
+        place(rail,6,w,h);
     }
     void general(){PointerSettings.open(ui,false);}
     void position(float px,float py){
@@ -111,6 +174,14 @@ final class MousePad implements TrackpadGesture.Sink {
     @Override public void button(int bit,boolean down){
         synthetic=down?synthetic|bit:synthetic&~bit;
         sync(down);
+    }
+    static String actionName(int id){
+        return Deep.t(new String[]{"","左键","中键","右键","向上滚动","向下滚动"}[id]);
+    }
+    void clickAction(int id){
+        if(id>=4){scroll(id==4?1:-1);return;}
+        int bit=id==1?1:id==2?4:2;
+        if((buttons&bit)==0){mouseKey(bit,true);mouseKey(bit,false);}
     }
     private void mouseKey(int bit,boolean down){
         physical=down?physical|bit:physical&~bit;
@@ -166,6 +237,7 @@ final class MousePad implements TrackpadGesture.Sink {
         int i=id-1,base=ui.unit*scale()/100,step=base+Math.max(2,base/12);
         float right=ui.deck.w-(ui.prefs.getBoolean("left",false)?3.95f:2.1f)*ui.unit;
         float px=right-base-(i<3?3-i:0)*step,py=ui.deck.h-3.8f*ui.unit-base-(i==3?step:0);
+        if(id==6){px=right-5*step-width;py=(ui.deck.h-size)*.5f;}
         return new float[]{ui.prefs.getFloat("mx"+id,Math.max(0,Math.min(1,px/Math.max(1,ui.deck.w-width)))),
             ui.prefs.getFloat("my"+id,Math.max(0,Math.min(1,py/Math.max(1,ui.deck.h-size))))};
     }
@@ -182,6 +254,8 @@ final class MousePad implements TrackpadGesture.Sink {
         if(ui.deck.w<=0||ui.deck.h<=0)return;
         if(!active()){if(relative())cursor();return;}
         int baseUnit=ui.unit*scale()/100;
+        if(x<0||y<0)position(ui.deck.w/2f,ui.deck.h/2f);
+        wheelSlider(baseUnit);
         int[] bits={1,4,2,0,0};
         // Reserve the right-hand launchers and the two stair keys. Existing
         // user positions remain authoritative in place().
@@ -189,7 +263,7 @@ final class MousePad implements TrackpadGesture.Sink {
             int n=i;Key k=config(i+1);if(!k.visible)continue;
             int h=Math.min(ui.deck.h/3,baseUnit*k.size/100),w=Math.min(ui.deck.w,baseUnit*k.width/100);
             TextView v=ui.button(k.label,h,()->{});ui.style.apply(v,h,k.rgb,false);
-            TouchOptions.fit(v,w,h,.43f);v.setContentDescription("鼠标"+labels[i+1]);
+            TouchOptions.fit(v,w,h,.43f);v.setContentDescription(Deep.t("鼠标")+Deep.t(labels[i+1]));
             v.setOnTouchListener((key,e)->{
                 int a=e.getActionMasked();if(a!=0&&a!=1&&a!=3)return true;
                 boolean down=a==0;ui.style.apply(v,h,k.rgb,down);
@@ -201,9 +275,10 @@ final class MousePad implements TrackpadGesture.Sink {
             place(v,i+1,w,h);
             v.setAlpha(k.alpha/100f);
         }
-        cursor();
+        if(relative())cursor();
     }
     void cursor(){
+        if(!relative())return;
         PointerStyle style=new PointerStyle(ui.prefs,false);
         cursorSize=style.diameter(ui.unit);
         cursor=new View(ui.game){
@@ -212,7 +287,7 @@ final class MousePad implements TrackpadGesture.Sink {
             }
         };
         cursor.setAlpha(style.alpha/100f);
-        cursor.setContentDescription("虚拟鼠标光标");
+        cursor.setContentDescription(Deep.t("虚拟鼠标光标"));
         cursor.setElevation(ui.unit);ui.layer.addView(cursor,new FrameLayout.LayoutParams(cursorSize,cursorSize,Gravity.LEFT|Gravity.TOP));
         position(x<0?ui.layer.getWidth()/2f:x,y<0?ui.layer.getHeight()/2f:y);
     }

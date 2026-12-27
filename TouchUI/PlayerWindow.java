@@ -43,7 +43,7 @@ final class PlayerWindow {
         Pane(int index,String name){
             super(ui.game);
             id=index;key=name;
-            setContentDescription(key.isEmpty()?"角色信息窗":LABELS[id]);
+            setContentDescription(key.isEmpty()?Deep.t("角色信息窗"):LABELS[id]);
             setAlpha(get(key+"Alpha",100)/100f);
             filter=tint(get(key+"Tint",0xffffff));
             bars=key.isEmpty()?tint(get("Bars",0xffffff)):filter;
@@ -181,12 +181,19 @@ final class PlayerWindow {
         if(changed)arrange();
         else for(Pane v:panes)if(v!=null)v.invalidate();
     }
+    Bitmap sheetPortrait(){
+        if(image==null||boxes==null)return null;
+        int x=boxes[23],y=boxes[24],w=40,h=40;
+        if(w<1||h<1||x<0||y<0||x+w>image.getWidth()||y+h>image.getHeight())return null;
+        android.graphics.Matrix flip=new android.graphics.Matrix();flip.setScale(1,-1);
+        return Bitmap.createBitmap(image,x,image.getHeight()-y-h,w,h,flip,false);
+    }
     void settings(){
         boolean compact=split();
-        String[] options=compact?new String[]{"头像与等级","独立生命条","其他资源条","切换为经典整窗","恢复游戏原生界面"}:
-            new String[]{"经典整窗 · 大小与配色","切换为紧凑分窗","恢复游戏原生界面"};
-        if(!enabled())options=new String[]{"使用紧凑分窗","使用经典整窗"};
-        AlertDialog.Builder dialog=new AlertDialog.Builder(ui.game).setTitle("角色信息窗").setItems(options,(d,i)->{
+        String[] options=compact?new String[]{"头像与等级","独立生命条","其他资源条",Deep.t("切换为经典整窗"),Deep.t("恢复游戏原生界面")}:
+            new String[]{Deep.t("经典整窗 · 大小与配色"),Deep.t("切换为紧凑分窗"),Deep.t("恢复游戏原生界面")};
+        if(!enabled())options=new String[]{Deep.t("使用紧凑分窗"),Deep.t("使用经典整窗")};
+        AlertDialog.Builder dialog=new AlertDialog.Builder(ui.game).setTitle(Deep.t("角色信息窗")).setItems(options,(d,i)->{
             if(!enabled()){mode(true,i==0);return;}
             int count=compact?3:1;
             if(i<count)edit(i);
@@ -194,7 +201,7 @@ final class PlayerWindow {
             else mode(false,compact);
         }).setNegativeButton("关闭",null);
         if(enabled()&&image!=null&&!ui.deck.editing)
-            dialog.setNeutralButton("拖动调整位置",(d,i)->ui.deck.begin());
+            dialog.setNeutralButton(Deep.t("拖动调整位置"),(d,i)->ui.deck.begin());
         dialog.show();
     }
     private void mode(boolean active,boolean compact){
@@ -209,9 +216,9 @@ final class PlayerWindow {
         int mask=ui.prefs.getInt("gameHudHidden",1);
         if(enabled()&&split()&&(mask&bit)==0){edit(index);return;}
         new AlertDialog.Builder(ui.game).setTitle(LABELS[index])
-            .setMessage("要单独调整这部分，请使用紧凑分窗并显示它。原布局会保留。退出面板时点「取消」可撤销这次修改。")
+            .setMessage(Deep.t("要单独调整这部分，请使用紧凑分窗并显示它。原布局会保留。退出面板时点「取消」可撤销这次修改。"))
             .setNegativeButton("取消",null)
-            .setPositiveButton("显示并调整",(dialog,which)->{
+            .setPositiveButton(Deep.t("显示并调整"),(dialog,which)->{
                 ui.prefs.edit().putInt("gameHudHidden",mask&~bit).apply();
                 mode(true,true);
                 edit(index);
@@ -228,18 +235,18 @@ final class PlayerWindow {
         LinearLayout body=ui.style.body();
         TextView help=new TextView(ui.game);
         help.setText(ui.deck.editing?
-            "点「应用」回到面板，可直接拖动位置。最后点「保存」。白色保留原色。":
-            "白色保留原色。进入「自定义面板」可以直接拖动位置。");
+            Deep.t("点「应用」回到面板，可直接拖动位置。最后点「保存」。白色保留原色。"):
+            Deep.t("白色保留原色。进入「自定义面板」可以直接拖动位置。"));
         body.addView(help);
         ui.deck.slider(body,"窗口大小",50,220,values[0],i->values[0]=i);
         ui.deck.slider(body,"不透明度",10,100,values[1],i->values[1]=i);
         ui.deck.position(body,values[2]/10000f,values[3]/10000f,(x,y)->{
             moved[0]=true;values[2]=Math.round(x*10000);values[3]=Math.round(y*10000);
         });
-        ui.style.colors(body,colors,key.isEmpty()?2:1,()->{},new String[]{key.isEmpty()?"头像与等级色调":"窗口色调","生命与资源色调"},WHITE);
+        ui.style.colors(body,colors,key.isEmpty()?2:1,()->{},new String[]{key.isEmpty()?Deep.t("头像与等级色调"):"窗口色调",Deep.t("生命与资源色调")},WHITE);
         ScrollView scroll=new ScrollView(ui.game);scroll.addView(body);
         String base=PREFIX+key;
-        new AlertDialog.Builder(ui.game).setTitle(key.isEmpty()?"经典整窗":LABELS[index]).setView(scroll)
+        new AlertDialog.Builder(ui.game).setTitle(key.isEmpty()?Deep.t("经典整窗"):LABELS[index]).setView(scroll)
             .setNegativeButton("取消",null)
             .setNeutralButton("恢复默认",(d,n)->{
                 SharedPreferences.Editor e=ui.prefs.edit().putInt(PREFIX+"Split",key.isEmpty()?0:1);

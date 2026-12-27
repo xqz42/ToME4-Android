@@ -17,13 +17,23 @@ static int skill_hud(lua_State *L){
     lua_pushinteger(L,SDL_AtomicGet(&hud_hidden));
     return 1;
 }
+static int detail_key;
+static Uint32 detail_tick;
+JNIEXPORT void JNICALL Java_org_tome_mobilelab_SkillDetail_request(JNIEnv *env,jclass cls,jint k){
+    if(k<1||k>84)return;
+    SDL_AtomicLock(&binding_lock);
+    detail_key=k; detail_tick=SDL_GetTicks();
+    SDL_AtomicUnlock(&binding_lock);
+}
 static int skill_bindings(lua_State *L){
     int mask[3];
     SDL_AtomicLock(&binding_lock);
     memcpy(mask,bindings,sizeof(mask));
+    int inspect=(SDL_GetTicks()-detail_tick<1200)?detail_key:0;
+    detail_key=0;
     SDL_AtomicUnlock(&binding_lock);
     for(int i=0;i<3;i++)lua_pushinteger(L,mask[i]);
-    return 3;
+    lua_pushinteger(L,inspect); return 4;
 }
 /* One-way display data, read only from the same mounted game archives as
  * Tiles. No device paths or Lua commands pass through the Android UI. */
@@ -54,7 +64,7 @@ static jbyteArray skill_png(JNIEnv *env,const char *name){
 static void skill_publish(int key,int state,const char *image){
     JNIEnv *env=SDL_AndroidGetJNIEnv();
     if(!env || (*env)->PushLocalFrame(env,6)<0)return;
-    jobject activity=SDL_AndroidGetActivity();
+    jobject activity=mobile_game_window(env);
     if(activity){
         jclass cls=(*env)->GetObjectClass(env,activity);
         jmethodID publish=(*env)->GetMethodID(env,cls,"publishSkillIcon","(II[B)V");
@@ -73,6 +83,6 @@ static void skill_publish(int key,int state,const char *image){
 }
 static int skill_icon(lua_State *L){
     int key=luaL_checkint(L,1),state=luaL_checkint(L,2);
-    if(key>=0 && key<=84)skill_publish(key,state,luaL_optstring(L,3,NULL));
+    if(key>=-4096 && key<=84)skill_publish(key,state,luaL_optstring(L,3,NULL));
     return 0;
 }
