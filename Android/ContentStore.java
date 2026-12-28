@@ -60,17 +60,9 @@ final class ContentStore {
         }
         StringBuilder rows=new StringBuilder(base);
         boolean disabled=prefs.getBoolean(DLC_DISABLED,false);
-        File from=disabled?null:dlc.installed();
-        activeDlc=from!=null;
-        if(activeDlc){
-            rows.append(dlc.rows);
-            for(String line:dlc.rows.split("\n")){
-                String key=line.split("\t")[2];
-                sources.put(key,new File(from,key));
-            }
-        }else if(!disabled&&(dlc.folder.exists()||dlc.legacy.exists())){
-            warnings.add(Deep.t("DLC 文件不完整，已保留原文件。请重新导入配套 ZIP，再打开依赖它的存档。"));
-        }
+        String verified=disabled?"":dlc.verifiedRows(sources,warnings);
+        activeDlc=!verified.isEmpty();
+        rows.append(verified);
         boolean running=false;
         for(String id:ids()){
             if(!enabled(id))continue;

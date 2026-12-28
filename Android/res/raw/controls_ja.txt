@@ -42,6 +42,7 @@ Use Settings → Sign in, chat and character sheet. Signing in on the website al
 
 Settings → Find and download mods. Check the author, version and dependencies. Filters apply to loaded results. Download, review and confirm import. Mods run code. Only install trusted files.
 ## DLCとMOD
+システム設定 → DLC の管理 → DLC を追加で、対応する .teaac を1本ずつ追加できます。フォルダーや元の一括 ZIP にも対応します。テーマは .teaa が2つ必要です。最後に再起動してください。削除は全 DLC が対象です。
 信頼できるファイルだけを読み込んでください。
 
 Back up first. Put your DLC archive in tome4/dlc and mods in tome4/mod. Open the matching import option in Settings. Select the folder or file requested. Save, exit normally and reopen.

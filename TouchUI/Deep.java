@@ -13,6 +13,13 @@ final class Deep {
     private static final java.util.Map<String,String[]> WORDS=new java.util.HashMap<>();
     static String[] lookup(String key){return WORDS.get(key);}
     static {
+        WORDS.put("DLC 文件未通过校验",new String[]{"DLC file failed verification","DLC ファイルの検証に失敗しました"});
+        WORDS.put("导入 DLC",new String[]{"Import DLC","DLC を追加"});
+        WORDS.put("选择单个文件或整包",new String[]{"Choose one DLC file or the complete ZIP","単体ファイルまたは一括 ZIP を選択"});
+        WORDS.put("可逐个导入 DLC，已安装内容会保留。重启后刷新列表。",new String[]{"Add one DLC at a time. Existing files are kept. Restart to refresh this list.","DLC は個別に追加できます。既存のファイルは保持されます。再起動後に一覧が更新されます。"});
+        WORDS.put("下次启动移除全部已导入的 DLC。依赖它们的存档可能无法读取，请先备份。",new String[]{"All imported DLC will be removed at next launch. Back up dependent saves first. They may stop loading.","次の起動時に全 DLC を削除します。依存するセーブが使えなくなる可能性があります。先にバックアップしてください。"});
+        WORDS.put("未找到匹配的 DLC 文件，跳过 ",new String[]{"No matching DLC. Skipped: ","対応する DLC がありません。スキップ："});
+
         WORDS.put("请先在系统设置开启联网开关",new String[]{"Enable Online mode in Settings first.","システム設定で通信を有効にしてください。"});
         WORDS.put("下载并安装官方游戏数据",new String[]{"Download official game files","公式ゲームデータをダウンロード"});
         WORDS.put("仅本次连接 te4.org 下载 ToME 1.7.6（约 500 MB），请预留 1 GB。校验通过后自动安装，不含 DLC 或第三方模组。",new String[]{"One-time connection to te4.org for ToME 1.7.6 (500 MB). Keep 1 GB free. Installs automatically after verification. No DLC or third-party mods.","今回のみ te4.org から ToME 1.7.6（約500 MB）を取得します。空き容量は1 GB 必要です。検証後に自動でインストールします。DLC と外部 MOD は含みません。"});

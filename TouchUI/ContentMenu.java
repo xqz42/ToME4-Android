@@ -81,19 +81,28 @@ final class ContentMenu {
         },"Te4Download").start();
     }
     void dlc(){
-        String status=store.dlcRemovalPending()?Deep.t("待移除 · 重启生效"):store.activeDlc?Deep.t("已安装"):store.pending?Deep.t("已有更改待重启"):Deep.t("尚未安装");
+        String status=store.dlcRemovalPending()?Deep.t("待移除 · 重启生效"):store.pending?Deep.t("已有更改待重启"):store.activeDlc?Deep.t("已安装"):Deep.t("尚未安装");
+        StringBuilder list=new StringBuilder();
+        for(String line:store.dlc.rows.split("\n")){
+            String key=line.split("\t")[2];
+            list.append(store.sources.containsKey(key)?"✓ ":"– ").append(new File(key).getName()).append('\n');
+        }
         AlertDialog.Builder prompt=dialog(Deep.t("资料片 DLC · ")+status)
-            .setMessage(Deep.t("Ashes of Urh'Rok\nEmbers of Rage\nForbidden Cults\nSteamtech UI 主题\n\n")+
-                (store.activeDlc?Deep.t("三部资料片均已就绪。移除会影响依赖资料片的角色和存档；请先备份相关存档，确认后重启时释放导入文件。"):store.pending?Deep.t(RESTART):
-                 Deep.t("将配套的 V0.04 至 V0.06 DLC ZIP 原件（无需解压）或完整散件放入 tome4/dlc。选择这个文件夹或其他来源文件夹，校验完成后重启。")))
+            .setMessage(Deep.t("可逐个导入 DLC，已安装内容会保留。重启后刷新列表。")+"\n\n"+list)
             .setNegativeButton(Deep.t("关闭"),null);
-        if(!store.activeDlc&&!store.pending)prompt.setPositiveButton(Deep.t("选择 DLC 文件夹"),(d,i)->pick(FOLDER_DLC));
+        if(!store.dlcRemovalPending())prompt.setPositiveButton(Deep.t("导入 DLC"),(d,i)->
+            dialog(Deep.t("导入 DLC")).setItems(new String[]{Deep.t("选择单个文件或整包"),Deep.t("选择 DLC 文件夹")},(choice,n)->{
+                if(n==1){pick(FOLDER_DLC);return;}
+                try{game.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),DLC);}
+                catch(android.content.ActivityNotFoundException ex){transfer.message(Deep.t("无法选择文件"),Deep.t("请启用系统的文件管理器后重试。"));}
+            }).show());
         if(store.dlcRemovalPending())prompt.setNeutralButton(Deep.t("撤销移除"),(d,i)->{
             try{store.cancelDlcRemoval();transfer.message(Deep.t("已撤销移除"),Deep.t("资料片会继续保留。"));}
             catch(IOException failure){transfer.message(Deep.t("无法撤销"),failure.getMessage());}
         });
         if(store.activeDlc&&!store.dlcRemovalPending())prompt.setNeutralButton(Deep.t("删除资料片"),(d,i)->dialog(Deep.t("确认移除资料片"))
-            .setMessage(Deep.t("下次启动将删除已导入的三部资料片及配套主题。依赖这些内容的存档可能无法载入，请先备份。\n\n保留存档和原 ZIP。重启前可撤销，之后可重新导入。"))
+            .setMessage(Deep.t("下次启动移除全部已导入的 DLC。依赖它们的存档可能无法读取，请先备份。"))
             .setNegativeButton(Deep.t("取消"),null).setPositiveButton(Deep.t("确认删除"),(x,y)->{
                 try{store.scheduleDlcRemoval();transfer.message(Deep.t("已安排移除资料片"),Deep.t(RESTART)+Deep.t("\n重启前可在原处撤销。"));}
                 catch(IOException failure){transfer.message(Deep.t("未能安排移除"),failure.getMessage());}
@@ -201,13 +210,18 @@ final class ContentMenu {
             transfer.message(Deep.t("文件过多"),request==DLC?Deep.t("请只选择一个 DLC ZIP"):Deep.t("请每批选择不超过 32 个文件"));return;
         }
         if(request==DLC){
-            if(store.activeDlc||store.pending){dlc();return;}
-            background(Deep.t("正在导入并校验三部资料片…"),true,progress->{
-                try(InputStream in=open(files.iterator().next())){
-                    store.dlc.install(in,n->game.runOnUiThread(()->progress.setProgress(n)));
+            if(store.dlcRemovalPending()){dlc();return;}
+            background(Deep.t("导入 DLC"),false,progress->{
+                Uri u=files.iterator().next();
+                try(InputStream in=open(u)){
+                    if(displayName(u).toLowerCase(Locale.ROOT).endsWith(".zip"))store.dlc.install(in,n->{});
+                    else try(DlcPack.Parts parts=store.dlc.new Parts()){
+                        if(!parts.offer(in))throw new IOException(Deep.t("DLC 文件未通过校验"));
+                        parts.install(n->{});
+                    }
                 }
                 store.dlcImported();
-                return ()->transfer.message(Deep.t("DLC 已导入"),Deep.t("3 部资料片和配套主题已通过校验。\n")+Deep.t(RESTART));
+                return ()->transfer.message(Deep.t("DLC 已导入"),Deep.t(RESTART));
             });
             return;
         }
@@ -224,7 +238,7 @@ final class ContentMenu {
         Uri tree=data==null?null:data.getData();if(tree==null)return;
         // One-shot SAF read. A mod import must not retain access to unrelated folders.
         boolean dlc=request==FOLDER_DLC;
-        if(dlc&&(store.activeDlc||store.pending)){dlc();return;}
+        if(dlc&&store.dlcRemovalPending()){dlc();return;}
         background(dlc?Deep.t("正在递归检查 DLC 文件夹…"):Deep.t("正在递归检查并导入模组…"),false,progress->{
             List<Uri> found=new ArrayList<>(); collect(tree,found,0,new int[]{0});
             if(found.isEmpty())throw new IOException(Deep.t("文件夹及子文件夹中没有可导入文件"));
@@ -242,8 +256,9 @@ final class ContentMenu {
                 if(!installed)try{parts.install(n->{});store.dlcImported();installed=true;}
                     catch(Exception e){failed++;if(why.length()<500)why.append(problem(e)).append('\n');}
                 }
-                if(!installed)throw new IOException(Deep.t("未找到与本版本匹配的完整官方 DLC 包或全套散件（每项需匹配内置哈希）。失败 ")+failed+Deep.t(" 项\n")+why);
-                return ()->transfer.message(Deep.t("DLC 已导入"),Deep.t("资料片和主题均通过清单校验。\n")+Deep.t(RESTART));
+                if(!installed)throw new IOException(Deep.t("未找到匹配的 DLC 文件，跳过 ")+failed+Deep.t(" 项\n")+why);
+                String summary=Deep.t(RESTART)+(failed>0?"\n"+Deep.t("已跳过 ")+failed+"\n"+why:"");
+                return ()->transfer.message(Deep.t("DLC 已导入"),summary);
             }
             DlcPack.clear(store.stage);AddonArchive batch=new AddonArchive(store.stage,store.base);
             int fail=0;StringBuilder why=new StringBuilder();

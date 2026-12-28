@@ -28,6 +28,7 @@ Use Settings → Sign in, chat and character sheet. Signing in on the website al
 ## Browse mods
 Settings → Find and download mods. Check the author, version and dependencies. Filters apply to loaded results. Download, review and confirm import. Mods run code. Only install trusted files.
 ## DLC and mods
+Settings → Import and manage DLC → Import DLC accepts one matching .teaac at a time, a folder or the original complete ZIP. Add more before restarting. The theme uses two .teaa files. Removal affects all imported DLC.
 Back up first. Put your DLC archive in tome4/dlc and mods in tome4/mod. Open the matching import option in Settings. Select the folder or file requested. Save, exit normally and reopen.
 ## Enable or disable mods
 Check Addons in the game main menu. Change one mod at a time. Keep dependencies required by existing saves. If startup fails, try disabling external mods before restoring a backup.

@@ -85,7 +85,7 @@ final class DlcPack {
         }
         return null;
     }
-    /** Install standalone resources only as a complete set from the signed catalog. */
+    /** Each standalone file must match its own signed catalog entry. */
     final class Parts implements AutoCloseable {
         private final Map<String,File> files=new java.util.LinkedHashMap<>();
         private final File scratch=new File(stage.getParentFile(),".dlc-parts");
@@ -107,6 +107,7 @@ final class DlcPack {
                         if((remaining-=n)<0)throw new IOException(Deep.t("散件超过清单大小"));
                         sink.write(buf,0,n);
                     }
+                    sink.getFD().sync();
                 }
                 String path=identifyPart(tmp);
                 if(path==null||files.containsKey(path))return false;
@@ -116,45 +117,40 @@ final class DlcPack {
         void install(Progress progress)throws IOException{installParts(files,progress);}
         public void close()throws IOException{clear(scratch);}
     }
-    synchronized void installParts(Map<String,File> parts,Progress progress)throws IOException {
-        if(parts.size()!=rows.split("\n").length)throw new IOException(Deep.t("资料片散件不完整或有重复，请选择全部官方 DLC 文件"));
-        clear(stage);mkdir(stage);
-        try{
-            long need=0;
-            for(String row:rows.split("\n")){String[] f=row.split("\t");File src=parts.get(f[2]);
-                if(src==null||!src.isFile()||src.length()!=Long.parseLong(f[1])||!hash(src).equals(f[0]))
-                    throw invalid();
-                need+=src.length();
-            }
-            if(stage.getUsableSpace()<need+32L*1024*1024)throw new IOException(Deep.t("内部存储空间不足"));
-            long done=0;int last=-1;byte[] buffer=new byte[BUFFER];
-            for(String row:rows.split("\n")){String[] f=row.split("\t");File src=parts.get(f[2]),dst=new File(stage,f[2]);
-                mkdir(dst.getParentFile());
-                try(InputStream in=new FileInputStream(src);FileOutputStream out=new FileOutputStream(dst)){
-                    for(int n;(n=in.read(buffer))!=-1;){out.write(buffer,0,n);done+=n;int pct=(int)(100*done/need);if(pct!=last){last=pct;progress.update(pct);}}
-                    out.getFD().sync();
-                }
-                if(dst.length()!=Long.parseLong(f[1])||!hash(dst).equals(f[0]))throw invalid();
-            }
-            activateStage(progress);
-        }finally{clear(stage);}
-    }
-    private void activateStage(Progress progress)throws IOException {
-        if(folder.exists()){
-            if(valid(folder))return;
-            if(!folder.renameTo(new File(folder.getParentFile(),folder.getName()+".bad."+System.currentTimeMillis())))
-                throw new IOException(Deep.t("无法保留旧资料片"));
+    // Only move verified, private scratch files. Other DLC paths are never replaced.
+    private synchronized void installParts(Map<String,File> parts,Progress progress)throws IOException {
+        if(parts.isEmpty())throw invalid();
+        for(Map.Entry<String,File> item:parts.entrySet())
+            if(!item.getKey().equals(identifyPart(item.getValue())))throw invalid();
+        int done=0;
+        for(Map.Entry<String,File> item:parts.entrySet()){
+            File dst=new File(folder,item.getKey());
+            mkdir(dst.getParentFile());
+            if(!item.getKey().equals(identifyPart(dst))&&!item.getValue().renameTo(dst))
+                throw new IOException(Deep.t("未能启用资料片，请检查内部存储"));
+            progress.update(++done*100/parts.size());
         }
-        if(!stage.renameTo(folder))throw new IOException(Deep.t("未能启用资料片，请检查内部存储"));
-        progress.update(100);
     }
-    File installed()throws IOException {
-        if(valid(folder))return folder;
-        return valid(legacy)?legacy:null;
+    String verifiedRows(Map<String,File> sources,java.util.List<String> warnings)throws IOException{
+        StringBuilder result=new StringBuilder();
+        for(String row:rows.split("\n")){
+            String[] f=row.split("\t");
+            for(File root:new File[]{folder,legacy}){
+                File src=new File(root,f[2]);
+                if(!src.exists())continue;
+                if(!src.isFile()||src.length()!=Long.parseLong(f[1])||!hash(src).equals(f[0])){
+                    warnings.add(Deep.t("校验失败 ")+src.getName());continue;
+                }
+                sources.put(f[2],src);
+                result.append(row).append('\n');
+                break;
+            }
+        }
+        return result.toString();
     }
     interface Progress { void update(int percent); }
     private static IOException invalid(){
-        return new IOException("资料片包不匹配或文件损坏。请选择配套的 DLC ZIP 原件，无需解压。");
+        return new IOException(Deep.t("DLC 文件未通过校验"));
     }
     // The hash covers local headers, payload, central directory and exact EOF.
     // Stored entries only, bounded sizes, one streaming pass, no second copy of the ZIP.
@@ -199,12 +195,16 @@ final class DlcPack {
                 for(int n;(n=raw.read(buffer))!=-1;)if((trailing+=n)>65536)throw invalid();
                 if(!archive.equals(hex(whole.digest())))throw invalid();
             }catch(ZipException|EOFException|IllegalArgumentException e){throw invalid();}
-            if(folder.exists()){
-                if(valid(folder))return;
-                if(!folder.renameTo(new File(folder.getParentFile(),folder.getName()+".bad."+System.currentTimeMillis())))
-                    throw new IOException(Deep.t("无法保留旧资料片"));
+            if(!folder.exists()){
+                if(!stage.renameTo(folder))throw invalid();
+            }else{
+                Map<String,File> full=new java.util.LinkedHashMap<>();
+                for(String row:rows.split("\n")){
+                    String path=row.split("\t")[2];
+                    full.put(path,new File(stage,path));
+                }
+                installParts(full,n->{});
             }
-            if(!stage.renameTo(folder))throw new IOException(Deep.t("未能启用资料片，请检查内部存储"));
             progress.update(100);
         }finally{clear(stage);}
     }
