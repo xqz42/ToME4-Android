@@ -1,4 +1,6 @@
 ## はじめに
+初回起動またはシステム設定で「公式ゲームデータをダウンロード」を選択します。約500 MB です。初回取得では通信設定は変更されません。再取得時は通信を有効にし、完了後に保存して再起動してください。手動での本体と DLC の取り込みやオンライン MOD 検索も可能です。
+
 ☰からゲーム操作と設定を開きます。所持品は上下にスクロールできます。スキルはカテゴリーを選び、ポイントを確定する前に効果を確認してください。
 
 Open Inventory to scroll through equipment and inspect an item. In Talents, select a category, preview changes with + or −, then apply or discard. Adjust text and row sizes from the header.

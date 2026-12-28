@@ -106,8 +106,14 @@ public final class Start extends Activity {
             MenuLanguage lang=new MenuLanguage(this);
             status.setText(lang.text("等待导入游戏资源"));
             String help=!lang.chinese()?lang.text("纯净版导入"):"请选择官方完整源码 t-engine4-src-1.7.6.tar.bz2，无需解压。也支持兼容资源 ZIP。请勿选择 GitHub 的 Source code 文件。\n\n"+pack.name+"\n\n请预留至少 1 GB 内部空间。";
+            android.widget.Button download=new android.widget.Button(this);
+            download.setText(Deep.t("下载并安装官方游戏数据"));
+            download.setOnClickListener(v->{
+                resourceDialog.dismiss();
+                OfficialData.show(this,()->begin(),()->askResources(pack,""));
+            });
             resourceDialog=new android.app.AlertDialog.Builder(this)
-                .setTitle(lang.text("导入游戏资源")).setMessage(why.isEmpty()?help:why+"\n\n"+help)
+                .setView(download).setTitle(lang.text("导入游戏资源")).setMessage(why.isEmpty()?help:why+"\n\n"+help)
                 .setPositiveButton(lang.text("选择源码包或 ZIP"),(d,i)->{
                     try{PackAccess.pick(this);}
                     catch(android.content.ActivityNotFoundException missing){askResources(pack,lang.text("未找到系统文件选择器，请使用 tome4 目录。"));}

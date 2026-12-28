@@ -157,6 +157,7 @@ final class TouchMenu {
         Page p=new Page(lang.text("系统设置"));
         p.add(lang.text("用户手册"),()->Guide.show(game));
         p.add(lang.text("分辨率与显示"),()->ScreenFit.open(ui));
+        p.add(Deep.t("下载并安装官方游戏数据"),()->OfficialData.show(game,null,null));
         p.section(lang.text("资料片与模组"));
         p.add(lang.text("DLC 导入与管理"),()->new ContentMenu(ui).dlc());
         p.add(lang.text("模组导入与管理"),()->new ContentMenu(ui).mods());

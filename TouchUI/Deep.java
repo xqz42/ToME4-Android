@@ -13,6 +13,15 @@ final class Deep {
     private static final java.util.Map<String,String[]> WORDS=new java.util.HashMap<>();
     static String[] lookup(String key){return WORDS.get(key);}
     static {
+        WORDS.put("请先在系统设置开启联网开关",new String[]{"Enable Online mode in Settings first.","システム設定で通信を有効にしてください。"});
+        WORDS.put("下载并安装官方游戏数据",new String[]{"Download official game files","公式ゲームデータをダウンロード"});
+        WORDS.put("仅本次连接 te4.org 下载 ToME 1.7.6（约 500 MB），请预留 1 GB。校验通过后自动安装，不含 DLC 或第三方模组。",new String[]{"One-time connection to te4.org for ToME 1.7.6 (500 MB). Keep 1 GB free. Installs automatically after verification. No DLC or third-party mods.","今回のみ te4.org から ToME 1.7.6（約500 MB）を取得します。空き容量は1 GB 必要です。検証後に自動でインストールします。DLC と外部 MOD は含みません。"});
+        WORDS.put("下载并安装",new String[]{"Download and install","ダウンロードしてインストール"});
+        WORDS.put("正在下载并校验",new String[]{"Downloading and verifying","ダウンロードと検証中"});
+        WORDS.put("官方下载失败，请重试或手动导入。",new String[]{"Download failed. Retry or import manually.","取得に失敗しました。再試行するか手動でインポートしてください。"});
+        WORDS.put("下载任务正在运行",new String[]{"Download already running","ダウンロード中です"});
+        WORDS.put("官方数据已安装，请保存退出并重启游戏。",new String[]{"Game files installed. Save, quit and restart.","インストール完了。保存して再起動してください。"});
+
         WORDS.put(" 需要其他游戏版本 ",new String[]{" requires game version "," requires game version "});
         WORDS.put("init.lua 缺少可识别的 ",new String[]{"init.lua is missing a recognizable ","init.lua is missing a recognizable "});
         WORDS.put("init.lua 过大",new String[]{"init.lua too large","init.lua too large"});

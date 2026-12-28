@@ -1,4 +1,6 @@
 ## Getting started
+Choose Download official game files on first launch or in Settings. Confirm the 500 MB transfer. The initial download leaves online play off. In Settings, enable Online mode before downloading again. Save and restart afterwards. You can also import the official archive manually, import owned DLC and browse mods online.
+
 Open Inventory to scroll through equipment and inspect an item. In Talents, select a category, preview changes with + or −, then apply or discard. Adjust text and row sizes from the header.
 
 Double-tap the minimap in touch mode to open the map. A single tap keeps its normal action. Under Play → Touch & mouse settings → Mouse buttons, select individual buttons or the scroll slider. Drag up or down to scroll and release to recenter. Tap Edit to customize, or move it in the panel editor.

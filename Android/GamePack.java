@@ -98,7 +98,7 @@ final class GamePack {
         }
         if(count!=e.length||!DlcPack.hex(hash.digest()).equals(e.sha))throw new IOException(Deep.t("资源校验失败：")+e.name);
     }
-    private static final long SOURCE_SIZE=500085010L;
+    static final long SOURCE_SIZE=500085010L;
     private static final String SOURCE_HASH="989dea00803f8cdcade024f4647d480bb1ac0d437c254292c07549c272a4680c";
     private void readSource(InputStream source, File stage, Progress progress)throws IOException{
         Map<String,Entry> remaining=new HashMap<>();
